@@ -1,14 +1,13 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-import json, threading, webbrowser, subprocess, sys, shutil, re, uuid, time
+import json, threading, webbrowser, subprocess, sys, shutil, re, uuid, time, os
 from urllib.parse import urlsplit
 from urllib.parse import urlparse
 
-# Constants and global variables
 BASE = Path(__file__).resolve().parent
 FRONTEND = BASE / "frontend"
 SETTINGS = BASE / "settings.json"
-PORT = 3000
+PORT = int(os.environ.get("PORT", "3000"))
 JOBS = {}
 JOBS_LOCK = threading.Lock()
 MAX_JOBS = 100
@@ -78,6 +77,10 @@ def read_settings():
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(FRONTEND), **kwargs)
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store, max-age=0")
+        super().end_headers()
 
     def respond(self, status, payload):
         body = json.dumps(payload).encode("utf-8")
@@ -157,34 +160,16 @@ class Handler(SimpleHTTPRequestHandler):
         return self.respond(200, {"ok": True, "settings": settings})
 
 if __name__ == "__main__":
-    import os
-
-    port = int(os.environ.get("PORT", 3000))
-
-    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
-
-    print(f"UtilityHub running on port {port}", flush=True)
-
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    except OSError as exc:
+        print(f"Unable to start UtilityHub on port {PORT}: {exc}", flush=True)
+        raise SystemExit(1)
+    print(f"UtilityHub v0.3 running at http://localhost:{PORT}", flush=True)
+    threading.Timer(1, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         server.server_close()
-        
-# if __name__ == "__main__":
-#     try:
-#         server = ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", PORT))), Handler)
-#     except OSError as exc:
-#         print(f"Unable to start UtilityHub on port {PORT}: {exc}", flush=True)
-#         raise SystemExit(1)
-#     print(f"UtilityHub v0.3 running at http://localhost:{PORT}", flush=True)
-#     if not os.environ.get("RAILWAY_ENVIRONMENT"):
-
-#         threading.Timer(1, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
-#     try:
-#         server.serve_forever()
-#     except KeyboardInterrupt:
-#         pass
-#     finally:
-#         server.server_close()

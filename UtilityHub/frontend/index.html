@@ -1,3 +1,57 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UtilityHub</title><link rel="stylesheet" href="style.css"></head>
-<body><aside><h2>◈ UtilityHub</h2><nav><button class="active" data-page="dashboard">Dashboard</button><button data-page="gadgets">Gadgets</button><button data-page="settings">Settings</button></nav><small>Local • v0.3</small></aside><main><header><span>PERSONAL WORKSPACE</span><span class="status">● Checking backend…</span></header><section id="dashboard" class="page"><h1>Welcome to UtilityHub</h1><p>Your tools, organized in one place.</p><div class="cards"><article><div class="symbol">▶</div><h3>Video Converter</h3><p>MP3 and MP4 conversions</p><span class="tag">Available</span></article><article><div class="symbol">▤</div><h3>PDF Toolkit</h3><p>Combine, split and organize PDFs</p><span class="tag">Planned</span></article><article><div class="symbol">＋</div><h3>More gadgets</h3><p>Add new utilities as you need them</p><span class="tag">Planned</span></article></div></section><section id="gadgets" class="page hidden"><h1>Gadgets</h1><p>Select a gadget to get started.</p><div id="gadget-list" class="cards"></div><section id="converter-panel" class="notice hidden"><h2>Video Converter</h2><p>For videos you own or have permission to download. YouTube restrictions apply.</p><div id="dependency-result" class="subtle">Checking yt-dlp and FFmpeg…</div><form id="converter-form"><label>YouTube URL<input id="video-url" type="url" placeholder="https://www.youtube.com/watch?v=..." required maxlength="2048"></label><div class="form-grid"><label>Output format<select id="video-format"><option value="mp3">MP3 — Audio</option><option value="mp4">MP4 — Video</option></select></label><label>MP4 quality<select id="video-quality"><option value="best">Up to 1080p</option><option value="720">Up to 720p</option><option value="480">Up to 480p</option></select></label></div><label class="consent"><input type="checkbox" id="video-rights" required> I own this content or have permission to download it.</label><button type="submit" id="convert-button">Download &amp; Convert</button></form><div id="conversion-result" class="subtle" aria-live="polite"></div><div class="progress-track"><div id="conversion-progress"></div></div></section><div id="gadget-result" class="notice" aria-live="polite">Checking available gadgets…</div></section><section id="settings" class="page hidden"><h1>Settings</h1><p>Application configuration</p><div class="notice">UtilityHub v0.3 · Local address: http://localhost:3000</div><form id="settings-form" class="notice"><label>Application name <input id="display-name" maxlength="100" required></label><label>Default download folder <input id="download-folder" maxlength="500" required></label><button type="submit">Save settings</button><p id="settings-result" aria-live="polite"></p></form></section></main><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UtilityHub — Dashboard</title>
+<link rel="stylesheet" href="/style.css?v=cards-20261123-2">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">UtilityHub</div>
+  <nav aria-label="Main navigation">
+    <button type="button" class="nav-item active" data-page="dashboard"><span class="nav-icon">▦</span> Dashboard</button>
+    <button type="button" class="nav-item" data-page="settings"><span class="nav-icon">⚙</span> Settings</button>
+  </nav>
+</aside>
+<main class="workspace">
+  <section class="page" id="dashboard">
+    <div class="intro">
+      <h1>Dashboard</h1>
+      <p>All your tools in one place. Choose a card to get started.</p>
+    </div>
+    <section class="gadgets-section" aria-labelledby="gadgets-title">
+      <h2 id="gadgets-title">Your Gadgets</h2>
+      <div class="gadget-grid">
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
+          <span class="gadget-name">MP3 / MP4 Converter</span><p class="gadget-desc">Download and convert supported media to MP3 or MP4.</p><a class="gadget-button" href="/converter.html">Open Converter <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M10 9v12M4 15h16"/></svg>
+          <span class="gadget-name">Rent Roll Auditor</span><p class="gadget-desc">Upload an Excel rent roll, review charges, and export results.</p><a class="gadget-button" href="/gadgets/rent-roll-auditor.html">Open Rent Roll <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+          <span class="gadget-name">Payment Plan</span><p class="gadget-desc">Create installment schedules and printable agreements.</p><a class="gadget-button" href="/gadgets/payment-plan.html">Open Payment Plan <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-3 3 3 3M16 8l3 3-3 3M14 5l-4 14"/></svg>
+          <span class="gadget-name">Connection Test</span><p class="gadget-desc">Check the connection between the dashboard and Python.</p><button type="button" class="gadget-button" id="run-connection-test">Run Test <span aria-hidden="true">↗</span></button>
+        </article>
+      </div>
+      <p class="test-result" id="gadget-result" role="status" aria-live="polite"></p>
+    </section>
+  </section>
+  <section class="page hidden" id="settings">
+    <div class="intro"><h1>Settings</h1><p>Configure UtilityHub without losing your existing preferences.</p></div>
+    <form id="settings-form" class="tool-panel">
+      <label>Application name<input id="display-name" maxlength="100" required></label>
+      <label>Default download folder<input id="download-folder" maxlength="500" required></label>
+      <button type="submit" class="primary">Save settings</button>
+      <p id="settings-result" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</main>
+<script src="/app.js?v=cards-20261123-2"></script>
+</body>
+</html>
