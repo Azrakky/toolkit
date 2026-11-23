@@ -1,6 +1,9 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-import json, threading, webbrowser, subprocess, sys, shutil, re, uuid, time, os
+import json, threading, webbrowser, subprocess, sys, shutil, re, uuid, time, os, io
+from email.parser import BytesParser
+from email.policy import default
+from decimal import Decimal
 from urllib.parse import urlsplit
 from urllib.parse import urlparse
 
@@ -112,6 +115,36 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
+        if route == "/api/notices/generate":
+            try:
+                if int(self.headers.get('Content-Length','0')) > 18_000_000:
+                    return self.respond(413, {'error':'Upload too large (18 MB limit).'})
+                if not self.headers.get('Content-Type','').startswith('multipart/form-data'):
+                    return self.respond(400, {'error':'Upload an Excel workbook.'})
+                length=int(self.headers.get('Content-Length','0'))
+                if length<=0 or length>18_000_000:return self.respond(413,{'error':'Invalid upload size.'})
+                raw=self.rfile.read(length)
+                message=BytesParser(policy=default).parsebytes(b'Content-Type: '+self.headers['Content-Type'].encode()+b'\r\nMIME-Version: 1.0\r\n\r\n'+raw)
+                fields={}
+                for part in message.iter_parts():
+                    key=part.get_param('name',header='content-disposition')
+                    if key:fields[key]=part.get_payload(decode=True) if key=='file' else part.get_content().strip()
+                data=fields.get('file',b'')
+                if not data or len(data)>18_000_000:return self.respond(400,{'error':'Select a valid .xlsx report (18 MB max).'})
+                from notice_generator import generate
+                rate=Decimal(fields.get('late_rate','5'))
+                if not (Decimal('0')<=rate<=Decimal('10')):raise ValueError('Late fee rate must be between 0 and 10%.')
+                zip_bytes,summary=generate(data,fields.get('report_month',''),fields.get('notice_date',''),rate,fields.get('fee_included','no')=='yes',fields.get('service','pending'))
+                self.send_response(200)
+                self.send_header('Content-Type','application/zip')
+                self.send_header('Content-Disposition','attachment; filename="10-Day_Notices_Batch.zip"')
+                self.send_header('X-Notices-Generated',str(summary['qualified_and_generated']))
+                self.send_header('Content-Length',str(len(zip_bytes)))
+                self.end_headers();self.wfile.write(zip_bytes)
+            except Exception as exc:
+                return self.respond(400,{'error':str(exc)[:500]})
+            return
+
         if route not in ("/api/settings", "/api/gadgets/connection-test", "/api/converter/start"):
             return self.respond(404, {"error": "Unknown API endpoint"})
         try:
@@ -161,16 +194,13 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     try:
-        # WORKING LOCALHOST
-        # server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-
-        # WORKING DEPLOYMENT
-        server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+        server = ThreadingHTTPServer(("0.0.0.0" if os.environ.get("RAILWAY_ENVIRONMENT") else "127.0.0.1", PORT), Handler)
     except OSError as exc:
         print(f"Unable to start UtilityHub on port {PORT}: {exc}", flush=True)
         raise SystemExit(1)
     print(f"UtilityHub v0.3 running at http://localhost:{PORT}", flush=True)
-    threading.Timer(1, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
+    if not os.environ.get("RAILWAY_ENVIRONMENT"):
+        threading.Timer(1, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
