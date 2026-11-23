@@ -161,7 +161,11 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+        # WORKING LOCALHOST
+        # server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+
+        # WORKING DEPLOYMENT
+        server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     except OSError as exc:
         print(f"Unable to start UtilityHub on port {PORT}: {exc}", flush=True)
         raise SystemExit(1)
