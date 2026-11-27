@@ -34,3 +34,21 @@ body{background:#0b0e14;color:#f2f4f8}
 .gadget-button{min-width:175px;justify-content:center;box-shadow:0 2px 9px #0003}
 .gadget-button:active{transform:translateY(1px)}
 @media(max-width:820px){.gadget-grid{grid-template-columns:1fr}}
+
+/* Compact three-column dashboard */
+#dashboard .gadget-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-width:860px;gap:12px}
+#dashboard .gadget-card{min-width:0;min-height:164px;padding:16px;border-radius:12px}
+#dashboard .gadget-card svg{width:23px;height:23px;margin-bottom:10px}
+#dashboard .gadget-name{font-size:15px;margin-bottom:6px;overflow-wrap:anywhere}
+#dashboard .gadget-desc{font-size:12px;line-height:1.45;margin-bottom:14px;overflow-wrap:anywhere}
+#dashboard .gadget-button{min-width:min(175px,100%);max-width:100%;white-space:normal;text-align:center;flex-shrink:0}
+@media(max-width:950px){#dashboard .gadget-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#dashboard .gadget-grid{grid-template-columns:1fr}}
+
+/* Keep utility gadgets on a separate final row; insert new cards before final-row-start. */
+#dashboard .final-row-start{grid-column:1}
+/* Management overview: dashboard only */
+#dashboard{max-width:1500px}.dashboard-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,300px);gap:24px;align-items:start}.dashboard-layout .gadget-grid{max-width:none}.management-overview{padding-top:32px;min-width:0}.overview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:19px}.overview-heading h2{font-size:17px;margin:0}.overview-card{background:#141d2b;border:1px solid #2c3a50;border-radius:12px;padding:15px;margin-bottom:12px}.overview-card h3{font-size:14px;margin:0 0 9px}.overview-card p,.overview-foot{font-size:12px;color:#abb7c9;line-height:1.5}.overview-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.overview-metrics strong{display:block;font-size:25px;color:#f2f4f8}.overview-metrics small{color:#abb7c9}.overview-card form{display:grid;gap:8px}.overview-card label{font-size:12px;color:#abb7c9}.overview-card input:not([type=checkbox]){width:100%;min-width:0;background:#0e1520;color:#fff;border:1px solid #33435b;border-radius:6px;padding:8px;font:inherit;font-size:12px}.overview-card label input{display:block;margin-top:4px}.overview-small{background:#315a99;color:#fff;border:1px solid #537bb9;border-radius:7px;padding:7px 10px;font-size:12px;cursor:pointer}.overview-small:hover{background:#426fb4}.overview-card ul{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.overview-card li{display:flex;align-items:center;gap:7px;font-size:12px;overflow-wrap:anywhere}.overview-card li span,.overview-card li a{flex:1;min-width:0}.overview-card a{color:#91b6ff}.overview-remove{background:transparent;color:#abb7c9;border:0;cursor:pointer;font-size:16px}.overview-done{text-decoration:line-through;opacity:.6}.dashboard-layout.overview-collapsed{grid-template-columns:minmax(0,1fr) 100px}.overview-collapsed .overview-heading{justify-content:flex-end}.overview-collapsed .overview-heading h2{display:none}.overview-collapsed #overview-content{display:none}@media(max-width:1250px){.dashboard-layout{grid-template-columns:1fr}.management-overview{padding-top:0}#overview-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.overview-card{margin:0}.dashboard-layout.overview-collapsed{grid-template-columns:1fr}}@media(max-width:700px){#overview-content{grid-template-columns:1fr}}
+
+/* Community logo library */
+.overview-card summary{font-size:14px;font-weight:600;cursor:pointer}.logo-list{display:grid;gap:10px;margin:12px 0;font-size:12px;color:#abb7c9}.logo-item{display:grid;gap:7px;min-width:0}.logo-item img{width:100%;height:90px;object-fit:contain;background:#fff;border-radius:7px;padding:6px;box-sizing:border-box}.logo-item strong{overflow-wrap:anywhere}.logo-actions{display:flex;gap:6px;flex-wrap:wrap}.logo-actions a.overview-small{color:white;text-decoration:none}.overview-card input[type=file]{font-size:11px}
