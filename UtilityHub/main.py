@@ -145,6 +145,34 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.respond(400,{'error':str(exc)[:500]})
             return
 
+        if route == "/api/renewals/generate":
+            try:
+                if int(self.headers.get('Content-Length','0')) > 18_000_000:
+                    return self.respond(413, {'error':'Upload too large (18 MB limit).'})
+                if not self.headers.get('Content-Type','').startswith('multipart/form-data'):
+                    return self.respond(400, {'error':'Upload an Excel workbook.'})
+                length=int(self.headers.get('Content-Length','0'))
+                if length<=0 or length>18_000_000:return self.respond(413,{'error':'Invalid upload size.'})
+                raw=self.rfile.read(length)
+                message=BytesParser(policy=default).parsebytes(b'Content-Type: '+self.headers['Content-Type'].encode()+b'\r\nMIME-Version: 1.0\r\n\r\n'+raw)
+                fields={}
+                for part in message.iter_parts():
+                    key=part.get_param('name',header='content-disposition')
+                    if key:fields[key]=part.get_payload(decode=True) if key=='file' else part.get_content().strip()
+                data=fields.get('file',b'')
+                if not data or len(data)>18_000_000:return self.respond(400,{'error':'Select a valid .xlsx report (18 MB max).'})
+                from renewal_generator import generate
+                zip_bytes,count=generate(data,fields.get('effective_date',''))
+                self.send_response(200)
+                self.send_header('Content-Type','application/zip')
+                self.send_header('Content-Disposition','attachment; filename="Lease_Renewal_Notices.zip"')
+                self.send_header('X-Notices-Generated',str(count))
+                self.send_header('Content-Length',str(len(zip_bytes)))
+                self.end_headers();self.wfile.write(zip_bytes)
+            except Exception as exc:
+                return self.respond(400,{'error':str(exc)[:500]})
+            return
+
         if route not in ("/api/settings", "/api/gadgets/connection-test", "/api/converter/start"):
             return self.respond(404, {"error": "Unknown API endpoint"})
         try:
