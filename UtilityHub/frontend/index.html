@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UtilityHub — Dashboard</title>
-<link rel="stylesheet" href="/style.css?v=cards-20261123-2">
+<link rel="stylesheet" href="/style.css?v=overview-20261127-1">
 </head>
 <body>
 <aside class="sidebar">
@@ -19,24 +19,33 @@
       <h1>Dashboard</h1>
       <p>All your tools in one place. Choose a card to get started.</p>
     </div>
-    <section class="gadgets-section" aria-labelledby="gadgets-title">
+    <div class="dashboard-layout" id="dashboard-layout"><section class="gadgets-section" aria-labelledby="gadgets-title">
       <h2 id="gadgets-title">Your Gadgets</h2>
       <div class="gadget-grid">
-        <article class="gadget-card">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
-          <span class="gadget-name">MP3 / MP4 Converter</span><p class="gadget-desc">Download and convert supported media to MP3 or MP4.</p><a class="gadget-button" href="/converter.html">Open Converter <span aria-hidden="true">↗</span></a>
-        </article>
         <article class="gadget-card">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M10 9v12M4 15h16"/></svg>
           <span class="gadget-name">Rent Roll Auditor</span><p class="gadget-desc">Upload an Excel rent roll, review charges, and export results.</p><a class="gadget-button" href="/gadgets/rent-roll-auditor.html">Open Rent Roll <span aria-hidden="true">↗</span></a>
         </article>
         <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM9 11h6M9 15h6M9 7h3"/></svg>
+          <span class="gadget-name">10-Day Notices</span><p class="gadget-desc">Generate Maryland DC-CV-115 notices, combined PDFs, and tracking reports from a delinquency Excel file.</p><a class="gadget-button" href="/gadgets/ten-day-notices.html">Open 10-Day Notices <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="gadget-card">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
           <span class="gadget-name">Payment Plan</span><p class="gadget-desc">Create installment schedules and printable agreements.</p><a class="gadget-button" href="/gadgets/payment-plan.html">Open Payment Plan <span aria-hidden="true">↗</span></a>
         </article>
+        <article class="gadget-card"><svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v11H3zM9 21v-8h6v8"/></svg><span class="gadget-name">Move-In &amp; Move-Out Calculator</span><p class="gadget-desc">Prorate rent, calculate deposit interest and prepare resident statements.</p><a class="gadget-button" href="/gadgets/move-calculator.html">Open Move Calculator ↗</a></article>
         <article class="gadget-card">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM9 11h6M9 15h6M9 7h3"/></svg>
-          <span class="gadget-name">10-Day Notices</span><p class="gadget-desc">Generate Maryland DC-CV-115 notices, combined PDFs, and tracking reports from a delinquency Excel file.</p><a class="gadget-button" href="/gadgets/ten-day-notices.html">Open 10-Day Notices <span aria-hidden="true">↗</span></a>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM9 11h6M9 15h6"/></svg>
+          <span class="gadget-name">Lease Renewal Notices</span><p class="gadget-desc">Generate Stork Word renewal notices from Excel.</p><a class="gadget-button" href="/gadgets/lease-renewals.html">Open Lease Renewals ↗</a>
+        </article>
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6M9 16h4"/></svg>
+          <span class="gadget-name">Vendor Invoice Generator</span><p class="gadget-desc">Create professional vendor invoices with automatic numbering and printable PDFs.</p><a class="gadget-button" href="/gadgets/vendor-invoice.html">Open Vendor Invoice ↗</a>
+        </article>
+        <article class="gadget-card final-row-start">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
+          <span class="gadget-name">MP3 / MP4 Converter</span><p class="gadget-desc">Download and convert supported media to MP3 or MP4.</p><a class="gadget-button" href="/converter.html">Open Converter <span aria-hidden="true">↗</span></a>
         </article>
         <article class="gadget-card">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-3 3 3 3M16 8l3 3-3 3M14 5l-4 14"/></svg>
@@ -45,6 +54,17 @@
       </div>
       <p class="test-result" id="gadget-result" role="status" aria-live="polite"></p>
     </section>
+    <aside class="management-overview" aria-label="Management overview">
+      <div class="overview-heading"><h2>Management Overview</h2><button class="overview-small" id="overview-toggle" type="button" aria-expanded="true">Collapse</button></div>
+      <div id="overview-content">
+      <section class="overview-card"><h3>Community Overview</h3><p>Essex Village Marlyn Gardens</p><div class="overview-metrics"><div><strong>350</strong><small>Total units</small></div><div><strong id="overview-occupancy">—</strong><small>Occupancy</small></div></div><form id="stats-form"><label>Occupied units<input id="occupied" type="number" min="0" max="350" placeholder="Not entered"></label><label>Pending leases<input id="pending" type="number" min="0" max="350" placeholder="Not entered"></label><label>Occupancy target (%)<input id="target" type="number" min="0" max="100" step="0.1" value="92" required></label><p id="stats-summary"></p><button class="overview-small">Save statistics</button></form></section>
+      <section class="overview-card"><h3>Quick Notes &amp; Tasks</h3><form id="note-form"><input id="note-input" maxlength="250" required placeholder="Add a reminder or task" aria-label="New task"><button class="overview-small">Add task</button></form><ul id="notes-list"></ul></section>
+      <section class="overview-card"><h3>Recent Activity</h3><p>Recent gadget visits and dashboard updates.</p><ul id="activity-list"></ul><button class="overview-small" id="clear-activity">Clear activity</button></section>
+      <section class="overview-card"><h3>Quick Links</h3><ul id="links-list"></ul><form id="link-form"><input id="link-name" required maxlength="60" placeholder="Website name" aria-label="Website name"><input id="link-url" type="url" required placeholder="https://..." aria-label="Website URL"><button class="overview-small">Add link</button></form></section>
+      <section class="overview-card"><details open><summary>Community Logos</summary><p>Upload original logos for easy access. Use the same name to replace a logo.</p><div id="logo-list" class="logo-list"></div><form id="logo-form"><label>Logo name<input id="logo-name" list="logo-names" maxlength="80" required placeholder="Essex Village"></label><datalist id="logo-names"><option value="Essex Village"><option value="Marlyn Gardens"><option value="Stork Property Management"></datalist><label>Image file<input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required></label><button class="overview-small">Save logo</button></form><p id="logo-status" role="status">Images are stored in this browser only.</p></details></section>
+      <p class="overview-foot" id="overview-status" role="status">Saved in this browser only. Avoid entering resident information.</p>
+      </div>
+    </aside></div>
   </section>
   <section class="page hidden" id="settings">
     <div class="intro"><h1>Settings</h1><p>Configure UtilityHub without losing your existing preferences.</p></div>
@@ -57,5 +77,7 @@
   </section>
 </main>
 <script src="/app.js?v=cards-20261123-2"></script>
+<script src="/overview.js?v=1"></script>
+<script src="/logos.js?v=1"></script>
 </body>
 </html>

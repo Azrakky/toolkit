@@ -64,6 +64,8 @@ def run_conversion(job_id, url, fmt, quality, folder):
         update_job(job_id, status="failed", message=f"Could not run converter: {exc}")
 
 GADGETS = [
+    {"id":"move-calculator","name":"Move-In & Move-Out Calculator","status":"ready"},
+    {"id": "vendor-invoice", "name": "Vendor Invoice Generator", "description": "Create printable vendor invoices.", "status": "ready"},
     {"id": "connection-test", "name": "Backend Connection Test", "description": "Verify that the dashboard can communicate with Python.", "status": "ready"},
     {"id": "video-converter", "name": "Video Converter", "description": "Download and convert authorized YouTube videos to MP3 / MP4.", "status": "ready"},
     {"id": "pdf-toolkit", "name": "PDF Toolkit", "description": "PDF utilities (planned).", "status": "planned"},
@@ -96,6 +98,13 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         route = urlparse(self.path).path
+        if route == "/api/move/rate":
+            try:
+                from move_rates import rate
+                from urllib.parse import parse_qs
+                return self.respond(200, rate(int(parse_qs(urlparse(self.path).query)["year"][0])))
+            except Exception:
+                return self.respond(503, {"error":"Treasury rate unavailable; verify with Maryland DHCD."})
         if route == "/api/health":
             return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.3", "backend": "Python standard library"})
         if route == "/api/gadgets":
@@ -139,6 +148,35 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_header('Content-Type','application/zip')
                 self.send_header('Content-Disposition','attachment; filename="10-Day_Notices_Batch.zip"')
                 self.send_header('X-Notices-Generated',str(summary['qualified_and_generated']))
+                self.send_header('Content-Length',str(len(zip_bytes)))
+                self.end_headers();self.wfile.write(zip_bytes)
+            except Exception as exc:
+                return self.respond(400,{'error':str(exc)[:500]})
+            return
+
+        if route == "/api/renewals/generate":
+            try:
+                if int(self.headers.get('Content-Length','0')) > 18_000_000:
+                    return self.respond(413, {'error':'Upload too large (18 MB limit).'})
+                if not self.headers.get('Content-Type','').startswith('multipart/form-data'):
+                    return self.respond(400, {'error':'Upload an Excel workbook.'})
+                length=int(self.headers.get('Content-Length','0'))
+                if length<=0 or length>18_000_000:return self.respond(413,{'error':'Invalid upload size.'})
+                raw=self.rfile.read(length)
+                message=BytesParser(policy=default).parsebytes(b'Content-Type: '+self.headers['Content-Type'].encode()+b'\r\nMIME-Version: 1.0\r\n\r\n'+raw)
+                fields={}
+                for part in message.iter_parts():
+                    key=part.get_param('name',header='content-disposition')
+                    if key:fields[key]=part.get_payload(decode=True) if key=='file' else part.get_content().strip()
+                data=fields.get('file',b'')
+                if not data or len(data)>18_000_000:return self.respond(400,{'error':'Select a valid .xlsx report (18 MB max).'})
+                from renewal_generator import generate
+                zip_bytes,count,skipped=generate(data,fields.get('effective_date',''))
+                self.send_response(200)
+                self.send_header('Content-Type','application/zip')
+                self.send_header('Content-Disposition','attachment; filename="Lease_Renewal_Notices.zip"')
+                self.send_header('X-Notices-Generated',str(count))
+                self.send_header('X-Renewal-Skipped',str(skipped))
                 self.send_header('Content-Length',str(len(zip_bytes)))
                 self.end_headers();self.wfile.write(zip_bytes)
             except Exception as exc:
