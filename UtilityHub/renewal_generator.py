@@ -41,7 +41,7 @@ def generate(data, effective):
                 except Exception as exc:
                     errors.append(f'Row {row}: {exc}'); continue
                 d=Document(TEMPLATE)
-                replacements={'504 S. Marlyn Ave. Apt 1B Essex, MD 21221':f'{building} {street} Apt {apt} Essex, MD 21221','504‑1B':unit.replace('-', '‑'),'Sample Resident':name,'1,050.00':f'{new:,.2f}','1,250.00':f'{new+200:,.2f}','January 1, 2027':formatted}
+                replacements={'807 Brunswick Rd. Apt 1A Essex, MD 21221':f'{building} {street} Apt {apt} Essex, MD 21221','807-1A':unit,'Daniel Blanco':name,'1,050.00':f'{new:,.2f}','1,250.00':f'{new+200:,.2f}','January 1, 2027':formatted}
                 for p in d.paragraphs:
                     for r in p.runs:
                         if r.text in replacements: r.text=replacements[r.text]
