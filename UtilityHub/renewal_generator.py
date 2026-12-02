@@ -41,13 +41,10 @@ def generate(data, effective):
                 except Exception as exc:
                     errors.append(f'Row {row}: {exc}'); continue
                 d=Document(TEMPLATE)
-                replacements={'504 Brunswick Rd. Apt 1B Essex, MD 21221':f'{building} {street} Apt {apt} Essex, MD 21221','504-1B':unit,'Devin Moody':name,'1,050.00':f'{new:,.2f}','1,250.00':f'{new+200:,.2f}','January 1, 2027':formatted}
+                replacements={'504 S. Marlyn Ave. Apt 1B Essex, MD 21221':f'{building} {street} Apt {apt} Essex, MD 21221','504‑1B':unit.replace('-', '‑'),'Sample Resident':name,'1,050.00':f'{new:,.2f}','1,250.00':f'{new+200:,.2f}','January 1, 2027':formatted}
                 for p in d.paragraphs:
                     for r in p.runs:
                         if r.text in replacements: r.text=replacements[r.text]
-                    if p.text.startswith('☐'):
-                        pp=p._p.get_or_add_pPr(); pp.get_or_add_numPr().get_or_add_numId().val=0
-                        if p.text.startswith('☐ I do NOT') and not p.text.endswith('.'): p.runs[-1].text+='.'
                 b=BytesIO(); d.save(b)
                 short=re.sub(r'[^\w. -]','_',name[0]+'.'+name.split()[-1])
                 z.writestr(f'{row} {short} {unit} Stork Property Management Renewal Response EVMG.docx',b.getvalue()); count+=1
