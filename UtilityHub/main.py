@@ -171,12 +171,19 @@ class Handler(SimpleHTTPRequestHandler):
                 data=fields.get('file',b'')
                 if not data or len(data)>18_000_000:return self.respond(400,{'error':'Select a valid .xlsx report (18 MB max).'})
                 from renewal_generator import generate
+<<<<<<< HEAD
                 zip_bytes,count,skipped=generate(data,fields.get('effective_date',''))
+=======
+                zip_bytes,count=generate(data,fields.get('effective_date',''))
+>>>>>>> 00e027082216d58e7a477f4f01147eab3251ea35
                 self.send_response(200)
                 self.send_header('Content-Type','application/zip')
                 self.send_header('Content-Disposition','attachment; filename="Lease_Renewal_Notices.zip"')
                 self.send_header('X-Notices-Generated',str(count))
+<<<<<<< HEAD
                 self.send_header('X-Renewal-Skipped',str(skipped))
+=======
+>>>>>>> 00e027082216d58e7a477f4f01147eab3251ea35
                 self.send_header('Content-Length',str(len(zip_bytes)))
                 self.end_headers();self.wfile.write(zip_bytes)
             except Exception as exc:

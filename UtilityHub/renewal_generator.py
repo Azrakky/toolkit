@@ -15,6 +15,7 @@ def generate(data, effective):
     out = BytesIO(); count = 0; errors = []
     try:
         with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+<<<<<<< HEAD
             header_found = False
             for row, cells in enumerate(book.active.iter_rows(max_col=8, values_only=True), 1):
                 labels = [str(v or '').strip().lower() for v in cells]
@@ -32,6 +33,17 @@ def generate(data, effective):
                     if not m: raise ValueError(f'Invalid unit {unit!r}')
                     building, apt = m.groups(); apt=apt.upper(); unit=f'{building}-{apt}'
                     street = {'2':'S. Marlyn Ave.','9':'Garden Dr.','8':'Brunswick Rd.','5':'S. Marlyn Ave.','4':'S. Marlyn Ave.'}.get(building[0])
+=======
+            for row, cells in enumerate(book.active.iter_rows(min_row=2,max_col=8,values_only=True),2):
+                unit, name, rent = cells[1], cells[2], cells[7]
+                if not any(v is not None for v in (unit,name,rent)): continue
+                if str(unit).strip().lower() in ('unit','unit number','total','totals','grand total'): continue
+                try:
+                    m = re.fullmatch(r'(\d{3})\s*-\s*([A-Za-z0-9]+)',str(unit).strip())
+                    if not m: raise ValueError('Invalid unit')
+                    building, apt = m.groups(); apt=apt.upper(); unit=f'{building}-{apt}'
+                    street = {'2':'Garden Dr.','9':'Garden Dr.','8':'Brunswick Rd.','5':'Brunswick Rd.','4':'Brunswick Rd.'}.get(building[0])
+>>>>>>> 00e027082216d58e7a477f4f01147eab3251ea35
                     if not street: raise ValueError('Unknown building')
                     if not name or not str(name).strip(): raise ValueError('Missing tenant name')
                     name=str(name).strip().title()
@@ -51,8 +63,15 @@ def generate(data, effective):
                 b=BytesIO(); d.save(b)
                 short=re.sub(r'[^\w. -]','_',name[0]+'.'+name.split()[-1])
                 z.writestr(f'{row} {short} {unit} Stork Property Management Renewal Response EVMG.docx',b.getvalue()); count+=1
+<<<<<<< HEAD
             if not header_found: raise ValueError('Could not locate the report header (B: Unit, C: Tenant, H: Rent).')
             if not count: raise ValueError('No valid resident rows found. '+ '; '.join(errors[:12]))
             if errors: z.writestr('REVIEW_SKIPPED_ROWS.txt', 'These rows did not generate notices. Correct them and rerun as needed.\n'+'\n'.join(errors))
     finally: book.close()
     return out.getvalue(),count,len(errors)
+=======
+            if errors: raise ValueError('Review workbook: '+'; '.join(errors[:12]))
+            if not count: raise ValueError('No resident rows found.')
+    finally: book.close()
+    return out.getvalue(),count
+>>>>>>> 00e027082216d58e7a477f4f01147eab3251ea35
