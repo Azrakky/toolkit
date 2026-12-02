@@ -53,3 +53,27 @@ def generate(data, effective):
             if errors: z.writestr('REVIEW_SKIPPED_ROWS.txt', 'These rows did not generate notices. Correct them and rerun as needed.\n'+'\n'.join(errors))
     finally: book.close()
     return out.getvalue(),count,len(errors)
+
+
+def generate_pdf(data, effective):
+    import shutil, subprocess, tempfile, os
+    import fitz
+    office = os.environ.get('LIBREOFFICE_PATH') or shutil.which('soffice') or shutil.which('libreoffice')
+    if not office:
+        office = next((str(p) for p in [Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'LibreOffice/program/soffice.exe', Path(os.environ.get('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'LibreOffice/program/soffice.exe'] if p.is_file()), None)
+    if not office:
+        raise ValueError('Combined PDF requires LibreOffice on the UtilityHub server. Install it or set LIBREOFFICE_PATH. ZIP downloads still work.')
+    archive, count, skipped = generate(data, effective)
+    if skipped:
+        raise ValueError(f'{skipped} invalid rows skipped. Download the ZIP and review REVIEW_SKIPPED_ROWS.txt before generating a combined PDF.')
+    with tempfile.TemporaryDirectory(prefix='renewals-') as tmp, zipfile.ZipFile(BytesIO(archive)) as z, fitz.open() as combined:
+        root = Path(tmp); paths = []
+        for i, name in enumerate(n for n in z.namelist() if n.endswith('.docx')):
+            path = root / f'notice-{i:05d}.docx'; path.write_bytes(z.read(name)); paths.append(path)
+        result = subprocess.run([office, '-env:UserInstallation='+ (root/'profile').as_uri(), '--headless', '--convert-to', 'pdf', '--outdir', str(root), *map(str, paths)], capture_output=True, timeout=300)
+        if result.returncode or any(not p.with_suffix('.pdf').is_file() for p in paths):
+            raise ValueError('LibreOffice could not convert all notices to PDF. Check the server installation.')
+        for p in paths:
+            with fitz.open(p.with_suffix('.pdf')) as doc:
+                combined.insert_pdf(doc)
+        return combined.tobytes(garbage=4, deflate=True), count, skipped
