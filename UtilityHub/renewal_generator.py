@@ -8,7 +8,16 @@ from openpyxl import load_workbook
 
 TEMPLATE = Path(__file__).with_name('renewal-template.docx')
 
-def generate(data, effective):
+def generate(data, effective, combined=False):
+    from copy import deepcopy
+    from docx.text.paragraph import Paragraph
+    from docx.oxml.ns import qn
+    if combined:
+        d = Document(TEMPLATE)
+        body = d._element.body
+        original = [deepcopy(el) for el in body if el.tag != qn("w:sectPr")]
+        for el in list(body):
+            if el.tag != qn("w:sectPr"): body.remove(el)
     day = date.fromisoformat(effective)
     formatted = f'{day:%B} {day.day}, {day.year}'
     book = load_workbook(BytesIO(data), read_only=True, data_only=True)
@@ -40,40 +49,33 @@ def generate(data, effective):
                     new=(amount*Decimal('1.01')/5).quantize(Decimal('1'),rounding=ROUND_HALF_UP)*5
                 except Exception as exc:
                     errors.append(f'Row {row}: {exc}'); continue
-                d=Document(TEMPLATE)
+                if combined:
+                    if count: d.add_page_break()
+                    added = [deepcopy(el) for el in original]
+                    for el in added: body.insert_element_before(el, "w:sectPr")
+                    paragraphs = [Paragraph(el, d._body) for el in added if el.tag == qn("w:p")]
+                else:
+                    d=Document(TEMPLATE)
+                    paragraphs=d.paragraphs
                 replacements={'807 Brunswick Rd. Apt 1A Essex, MD 21221':f'{building} {street} Apt {apt} Essex, MD 21221','807-1A':unit,'Daniel Blanco':name,'1,050.00':f'{new:,.2f}','1,250.00':f'{new+200:,.2f}','January 1, 2027':formatted}
-                for p in d.paragraphs:
+                for p in paragraphs:
                     for r in p.runs:
                         if r.text in replacements: r.text=replacements[r.text]
-                b=BytesIO(); d.save(b)
-                short=re.sub(r'[^\w. -]','_',name[0]+'.'+name.split()[-1])
-                z.writestr(f'{row} {short} {unit} Stork Property Management Renewal Response EVMG.docx',b.getvalue()); count+=1
+                if not combined:
+                    b=BytesIO(); d.save(b)
+                    short=re.sub(r'[^\w. -]','_',name[0]+'.'+name.split()[-1])
+                    z.writestr(f'{row} {short} {unit} Stork Property Management Renewal Response EVMG.docx',b.getvalue())
+                count+=1
             if not header_found: raise ValueError('Could not locate the report header (B: Unit, C: Tenant, H: Rent).')
             if not count: raise ValueError('No valid resident rows found. '+ '; '.join(errors[:12]))
             if errors: z.writestr('REVIEW_SKIPPED_ROWS.txt', 'These rows did not generate notices. Correct them and rerun as needed.\n'+'\n'.join(errors))
     finally: book.close()
+    if combined:
+        if errors: raise ValueError(f"{len(errors)} invalid rows skipped. Download the ZIP and review REVIEW_SKIPPED_ROWS.txt before generating the combined Word document.")
+        result=BytesIO(); d.save(result)
+        return result.getvalue(),count,0
     return out.getvalue(),count,len(errors)
 
+def generate_combined(data, effective):
+    return generate(data, effective, combined=True)
 
-def generate_pdf(data, effective):
-    import shutil, subprocess, tempfile, os
-    import fitz
-    office = os.environ.get('LIBREOFFICE_PATH') or shutil.which('soffice') or shutil.which('libreoffice')
-    if not office:
-        office = next((str(p) for p in [Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'LibreOffice/program/soffice.exe', Path(os.environ.get('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'LibreOffice/program/soffice.exe'] if p.is_file()), None)
-    if not office:
-        raise ValueError('Combined PDF requires LibreOffice on the UtilityHub server. Install it or set LIBREOFFICE_PATH. ZIP downloads still work.')
-    archive, count, skipped = generate(data, effective)
-    if skipped:
-        raise ValueError(f'{skipped} invalid rows skipped. Download the ZIP and review REVIEW_SKIPPED_ROWS.txt before generating a combined PDF.')
-    with tempfile.TemporaryDirectory(prefix='renewals-') as tmp, zipfile.ZipFile(BytesIO(archive)) as z, fitz.open() as combined:
-        root = Path(tmp); paths = []
-        for i, name in enumerate(n for n in z.namelist() if n.endswith('.docx')):
-            path = root / f'notice-{i:05d}.docx'; path.write_bytes(z.read(name)); paths.append(path)
-        result = subprocess.run([office, '-env:UserInstallation='+ (root/'profile').as_uri(), '--headless', '--convert-to', 'pdf', '--outdir', str(root), *map(str, paths)], capture_output=True, timeout=300)
-        if result.returncode or any(not p.with_suffix('.pdf').is_file() for p in paths):
-            raise ValueError('LibreOffice could not convert all notices to PDF. Check the server installation.')
-        for p in paths:
-            with fitz.open(p.with_suffix('.pdf')) as doc:
-                combined.insert_pdf(doc)
-        return combined.tobytes(garbage=4, deflate=True), count, skipped
