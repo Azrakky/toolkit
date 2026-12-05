@@ -13,3 +13,5 @@ SOURCE LIMITATION: This is a complete build from the available project source, n
 VALIDATION: Local HTTP routes and JS syntax can be tested; actual conversion, Excel processing and print workflows need user testing.
 
 Combined renewal PDF: install LibreOffice on the machine running UtilityHub (not merely the browser PC). On Windows the standard install is detected; alternatively set LIBREOFFICE_PATH to soffice.exe. On Railway install libreoffice-writer and appropriate fonts in the deployment image. ZIP generation does not require LibreOffice. PDF generation stops if resident rows were skipped; review the ZIP report first.
+
+QR Code & URL Shortener: uses is.gd over HTTPS through the Python backend. Internet access required; aliases are subject to availability and service limits. Saved links are browser-local; removing a saved entry does not delete the public redirect. Only submit public URLs. QR generation remains local.

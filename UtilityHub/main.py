@@ -65,7 +65,7 @@ def run_conversion(job_id, url, fmt, quality, folder):
 
 GADGETS = [
     {"id":"move-calculator","name":"Move-In & Move-Out Calculator","status":"ready"},
-    {"id": "qr-code", "name": "QR Code Generator", "description": "Generate static QR codes locally.", "status": "ready"},
+    {"id": "qr-code", "name": "QR Code & URL Shortener", "description": "Generate QR codes and short links.", "status": "ready"},
     {"id": "vendor-invoice", "name": "Vendor Invoice Generator", "description": "Create printable vendor invoices.", "status": "ready"},
     {"id": "connection-test", "name": "Backend Connection Test", "description": "Verify that the dashboard can communicate with Python.", "status": "ready"},
     {"id": "video-converter", "name": "Video Converter", "description": "Download and convert authorized YouTube videos to MP3 / MP4.", "status": "ready"},
@@ -125,6 +125,21 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
+        if route == "/api/links/shorten":
+            try:
+                length = int(self.headers.get('Content-Length', '0'))
+                if not 0 < length <= 24000:
+                    return self.respond(413, {'error':'Invalid request size.'})
+                if not self.headers.get('Content-Type','').startswith('application/json'):
+                    return self.respond(400, {'error':'JSON required.'})
+                data = json.loads(self.rfile.read(length))
+                if not isinstance(data, dict): raise ValueError('Invalid request.')
+                from link_shortener import shorten
+                return self.respond(200, shorten(data.get('url',''), data.get('alias','')))
+            except ValueError as exc:
+                return self.respond(400, {'error':str(exc)})
+            except Exception:
+                return self.respond(503, {'error':'Shortening service unavailable. Try again later.'})
         if route == "/api/notices/generate":
             try:
                 if int(self.headers.get('Content-Length','0')) > 18_000_000:
