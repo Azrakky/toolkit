@@ -19,7 +19,7 @@ def address(unit):
     m=re.match(r'^(\d{3})\s*[- ]\s*(.+)$',text(unit))
     if not m: return None
     b=int(m.group(1));apt=m.group(2).strip()
-    street=('S. Marlyn Avenue' if 200<=b<=299 or 400<=b<=599 else 'Brunswick Rd.' if 800<=b<=899 else 'Garden Rd.' if 900<=b<=999 else None)
+    street=('S. Marlyn Ave.' if 200<=b<=299 or 400<=b<=599 else 'Brunswick Rd.' if 800<=b<=899 else 'Garden Dr.' if 900<=b<=999 else None)
     return f'{b} {street} #{apt}' if street else None
 
 def put(page, value, x,y, width, maxsize=9):

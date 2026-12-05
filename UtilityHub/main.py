@@ -65,6 +65,7 @@ def run_conversion(job_id, url, fmt, quality, folder):
 
 GADGETS = [
     {"id":"move-calculator","name":"Move-In & Move-Out Calculator","status":"ready"},
+    {"id": "qr-code", "name": "QR Code Generator", "description": "Generate static QR codes locally.", "status": "ready"},
     {"id": "vendor-invoice", "name": "Vendor Invoice Generator", "description": "Create printable vendor invoices.", "status": "ready"},
     {"id": "connection-test", "name": "Backend Connection Test", "description": "Verify that the dashboard can communicate with Python.", "status": "ready"},
     {"id": "video-converter", "name": "Video Converter", "description": "Download and convert authorized YouTube videos to MP3 / MP4.", "status": "ready"},
@@ -154,7 +155,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.respond(400,{'error':str(exc)[:500]})
             return
 
-        if route == "/api/renewals/generate":
+        if route in ("/api/renewals/generate", "/api/renewals/combined"):
             try:
                 if int(self.headers.get('Content-Length','0')) > 18_000_000:
                     return self.respond(413, {'error':'Upload too large (18 MB limit).'})
@@ -170,12 +171,14 @@ class Handler(SimpleHTTPRequestHandler):
                     if key:fields[key]=part.get_payload(decode=True) if key=='file' else part.get_content().strip()
                 data=fields.get('file',b'')
                 if not data or len(data)>18_000_000:return self.respond(400,{'error':'Select a valid .xlsx report (18 MB max).'})
-                from renewal_generator import generate
-                zip_bytes,count=generate(data,fields.get('effective_date',''))
+                from renewal_generator import generate, generate_combined
+                combined = route.endswith("/combined")
+                zip_bytes,count,skipped=(generate_combined if combined else generate)(data,fields.get('effective_date',''))
                 self.send_response(200)
-                self.send_header('Content-Type','application/zip')
-                self.send_header('Content-Disposition','attachment; filename="Lease_Renewal_Notices.zip"')
+                self.send_header('Content-Type','application/vnd.openxmlformats-officedocument.wordprocessingml.document' if combined else 'application/zip')
+                self.send_header('Content-Disposition','attachment; filename="Lease_Renewal_Notices.'+('docx' if combined else 'zip')+'"')
                 self.send_header('X-Notices-Generated',str(count))
+                self.send_header('X-Renewal-Skipped',str(skipped))
                 self.send_header('Content-Length',str(len(zip_bytes)))
                 self.end_headers();self.wfile.write(zip_bytes)
             except Exception as exc:
