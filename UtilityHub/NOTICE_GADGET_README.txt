@@ -10,3 +10,7 @@ IMPORTANT: 5% late fee calculated from Column I current-month amount. Default tr
 Rows with unrecognized address or no months owed are skipped and flagged in summary.
 Service checkbox only marked when already posted. Signature blank.
 Railway uses 0.0.0.0; local development remains loopback.
+
+Signature: opt in per batch. The private PNG is included for local use and ignored by Git. Do not commit it. For a private, access-controlled Railway deployment, configure NOTICE_SIGNATURE_BASE64 with the base64 of the PNG as a secret variable. Do not enable signing on a publicly accessible deployment. Signature date remains blank. Review before service.
+
+Approved signature update: private PNG is an exact crop of the approved PDF, including the fixed printed line and label. Do not substitute older signature images. Signed pages are rasterized at 288 dpi; unsigned pages remain unchanged. Railway signing additionally requires NOTICE_SIGNING_PRIVATE_DEPLOYMENT=1 only after access controls are in place. Never commit the private PNG. A visible signature can still be copied.

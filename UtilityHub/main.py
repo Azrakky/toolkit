@@ -159,7 +159,7 @@ class Handler(SimpleHTTPRequestHandler):
                 from notice_generator import generate
                 rate=Decimal(fields.get('late_rate','5'))
                 if not (Decimal('0')<=rate<=Decimal('10')):raise ValueError('Late fee rate must be between 0 and 10%.')
-                zip_bytes,summary=generate(data,fields.get('report_month',''),fields.get('notice_date',''),rate,fields.get('fee_included','no')=='yes',fields.get('service','pending'))
+                zip_bytes,summary=generate(data,fields.get('report_month',''),fields.get('notice_date',''),rate,fields.get('fee_included','no')=='yes',fields.get('service','pending'),fields.get('sign_notice','no')=='yes')
                 self.send_response(200)
                 self.send_header('Content-Type','application/zip')
                 self.send_header('Content-Disposition','attachment; filename="10-Day_Notices_Batch.zip"')

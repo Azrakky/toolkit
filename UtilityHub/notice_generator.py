@@ -3,7 +3,7 @@ from pathlib import Path
 from io import BytesIO
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
-import re, zipfile, json
+import re, zipfile, json, os, base64
 import fitz
 from openpyxl import load_workbook, Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
@@ -30,25 +30,25 @@ def put(page, value, x,y, width, maxsize=9):
     if fitz.get_text_length(value,fontname='helv',fontsize=size)>width:raise ValueError('Text too long for original form field: '+value[:45])
     page.insert_text((x,y),value,fontname='helv',fontsize=size,color=(0.04,.13,.26),overlay=True)
 
-def stamp(r, notice_date, fee, total, rent_claim, first_month, last_month, service):
+def stamp(r, notice_date, fee, total, rent_claim, first_month, last_month, service, signature=None):
     doc=fitz.open(TEMPLATE);p=doc[0]
-    put(p,'Freddy Cribas Hernandez',130,72,380)
-    put(p,'846 Brunswick Rd.',90,95,460)
-    put(p,'Essex, MD 21221',125,118,165)
-    put(p,'(410) 686-5952',360,118,190)
-    put(p,'freddy@storkpm.com',130,141,400)
-    put(p,r['name'],105,164,175)
-    put(p,r['address'],90,207,465)
-    put(p,'Essex, MD 21221',125,229,165)
-    put(p,r['phone'],360,229,195)
-    put(p,r['email'],145,249,405)
+    put(p,'Freddy Cribas Hernandez',69,61,480)
+    put(p,'846 Brunswick Rd.',50,83,500)
+    put(p,'Essex, MD 21221',50,106,240)
+    put(p,'(410) 686-5952',311,106,239)
+    put(p,'freddy@storkpm.com',50,130,500)
+    put(p,r['name'],51,153,240)
+    put(p,r['address'],51,197,499)
+    put(p,'Essex, MD 21221',51,218,240)
+    put(p,r['phone'],311,218,239)
+    put(p,r['email'],51,239,499)
     # Amounts align to the blank spaces after $ and before printed labels
     put(p,money(rent_claim),40,310,83)
     put(p,money(fee),40,330,83)
     put(p,money(total),40,355,83)
     # Mark the original months checkboxes (no new checkbox graphics)
-    p.insert_text((181,310),'X',fontsize=9,fontname='helv')
-    p.insert_text((193,330),'X',fontsize=9,fontname='helv')
+    p.insert_text((182,309),'X',fontsize=9,fontname='helv')
+    p.insert_text((207,329),'X',fontsize=9,fontname='helv')
     put(p,first_month,314,310,90,8)
     put(p,last_month,431,310,110,8)
     put(p,first_month,314,330,90,8)
@@ -56,11 +56,27 @@ def stamp(r, notice_date, fee, total, rent_claim, first_month, last_month, servi
     put(p,notice_date.strftime('%m/%d/%Y'),304,474,180)
     if service == 'posted':
         # Original checkbox preceding 'Affixed to the door' at x~493
-        p.insert_text((318,493),'X',fontsize=9,fontname='helv')
-    # Leave signature line, signature date, and service certification blank when not confirmed
+        p.insert_text((319,493),'X',fontsize=9,fontname='helv')
+    if signature:
+        # Exact approved signature region, including unchanged printed line/label.
+        p.insert_image(fitz.Rect(318,532,354,562),stream=signature,keep_proportion=False,overlay=True)
+        # Flatten signed page so the signature is not a separate PDF image.
+        pix=p.get_pixmap(matrix=fitz.Matrix(4,4),alpha=False)
+        flat=fitz.open(); fp=flat.new_page(width=p.rect.width,height=p.rect.height)
+        fp.insert_image(fp.rect,pixmap=pix)
+        b=flat.tobytes(garbage=4,deflate=True);flat.close();doc.close();return b
+    # Signature date remains blank for manual completion.
     b=doc.tobytes(garbage=4,deflate=True);doc.close();return b
 
-def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, service):
+def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, service, sign=False):
+    signature=None
+    if sign:
+        if os.environ.get("RAILWAY_ENVIRONMENT") and os.environ.get("NOTICE_SIGNING_PRIVATE_DEPLOYMENT") != "1":
+            raise ValueError("Signing disabled on Railway unless deployment is privately access-controlled.")
+        encoded=os.environ.get("NOTICE_SIGNATURE_BASE64")
+        path=Path(__file__).with_name("notice-signature.private.png")
+        if not encoded and not path.is_file(): raise ValueError("Private signature not configured on server.")
+        signature=base64.b64decode(encoded,validate=True) if encoded else path.read_bytes()
     report=datetime.strptime(report_month+'-01','%Y-%m-%d')
     nd=datetime.strptime(notice_date,'%Y-%m-%d')
     wb=load_workbook(BytesIO(excel_bytes),read_only=True,data_only=True)
@@ -102,7 +118,7 @@ def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, ser
     sheet.append(['Tenant Name','Apartment Number','Complete Property Address','Telephone','Email','Current-Month Balance','Months Owed','Total Outstanding Balance','5% Late Fee','Notice Total','Review Notes'])
     with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
         for r in rows:
-            b=stamp(r,nd,r['fee'],r['total'],r['rent_claim'],r['first'],r['last'],service)
+            b=stamp(r,nd,r['fee'],r['total'],r['rent_claim'],r['first'],r['last'],service,signature)
             filename=f"10-Day_Notice_{safe(r['unit'])}_{safe(r['name'])}.pdf"
             z.writestr('Individual_Notices/'+filename,b)
             one=fitz.open(stream=b,filetype='pdf');combined.insert_pdf(one);one.close()
@@ -116,6 +132,6 @@ def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, ser
             for i in [5,7,8,9]:row[i].number_format='$#,##0.00'
         sheet.freeze_panes='A2';sheet.auto_filter.ref=sheet.dimensions
         buf=BytesIO();track.save(buf);z.writestr(f'10-Day_Notices_Tracking_{stamp_date}.xlsx',buf.getvalue())
-        summary={'reviewed':reviewed,'qualified_and_generated':len(rows),'missing_phone':missing_phone,'missing_email':missing_email,'warnings':warnings,'notice_date':notice_date,'report_month':report_month,'late_fee_rate_percent':str(fee_rate),'late_fee_already_in_column_g':fee_included,'service':service,'notice_pdf_template':'Original Maryland DC-CV-115 Rev. 10/2024; original page preserved with text overlay','assumptions':'Column G is treated as rent claimed; 5% fee calculated on Column I. Review rent ledger and lease before service.'}
+        summary={'reviewed':reviewed,'qualified_and_generated':len(rows),'missing_phone':missing_phone,'missing_email':missing_email,'warnings':warnings,'notice_date':notice_date,'report_month':report_month,'late_fee_rate_percent':str(fee_rate),'late_fee_already_in_column_g':fee_included,'service':service,'signature_applied':bool(signature),'notice_pdf_template':'Original Maryland DC-CV-115 Rev. 10/2024; original page preserved with text overlay','assumptions':'Column G is treated as rent claimed; 5% fee calculated on Column I. Review rent ledger and lease before service.'}
         z.writestr('Batch_Summary.json',json.dumps(summary,indent=2))
     return out.getvalue(),summary
