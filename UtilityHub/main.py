@@ -1,5 +1,6 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
+import base64, hmac
 import json, threading, webbrowser, subprocess, sys, shutil, re, uuid, time, os, io
 from email.parser import BytesParser
 from email.policy import default
@@ -84,8 +85,37 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(FRONTEND), **kwargs)
 
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        user = os.environ.get("UTILITYHUB_USERNAME", "")
+        password = os.environ.get("UTILITYHUB_PASSWORD", "")
+        required = bool(os.environ.get("RAILWAY_ENVIRONMENT") or user or password)
+        if required:
+            if not user or len(password) < 16 or ":" in user:
+                self.send_error(503, "Configure UtilityHub login variables in Railway.")
+                return False
+            expected = "Basic " + base64.b64encode((user + ":" + password).encode("utf-8")).decode("ascii")
+            supplied = self.headers.get("Authorization", "")
+            if not hmac.compare_digest(supplied.encode("utf-8"), expected.encode("utf-8")):
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", 'Basic realm="UtilityHub", charset="UTF-8"')
+                self.send_header("Content-Length", "0")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.close_connection = True
+                return False
+        if self.command not in ("GET", "HEAD", "OPTIONS"):
+            origin = self.headers.get("Origin")
+            if self.headers.get("Sec-Fetch-Site") == "cross-site" or (origin and urlsplit(origin).netloc.lower() != self.headers.get("Host", "").lower()):
+                self.send_error(403, "Cross-origin requests are not allowed.")
+                return False
+        return True
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, max-age=0")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
 
     def respond(self, status, payload):
