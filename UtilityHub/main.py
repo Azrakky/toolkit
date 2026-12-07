@@ -123,7 +123,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.respond(503, {"error":"Treasury rate unavailable; verify with Maryland DHCD."})
         if route == "/api/health":
-            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.3", "backend": "Python standard library"})
+            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.3-auth-fix", "backend": "Python standard library"})
         if route == "/api/gadgets":
             return self.respond(200, {"gadgets": GADGETS})
         if route == "/api/settings":
@@ -144,8 +144,12 @@ class Handler(SimpleHTTPRequestHandler):
         if route == "/api/notices/authorize":
             user = os.environ.get("UTILITYHUB_USERNAME", "")
             password = os.environ.get("UTILITYHUB_PASSWORD", "")
-            if not user or len(password) < 16:
-                return self.respond(503, {"error":"Configure admin username and password (16+ characters) in Railway."})
+            if not user.strip():
+                return self.respond(503, {"error":"Railway configuration: UTILITYHUB_USERNAME is missing or empty in the running service."})
+            if not password:
+                return self.respond(503, {"error":"Railway configuration: UTILITYHUB_PASSWORD is missing or empty in the running service."})
+            if len(password) < 16:
+                return self.respond(503, {"error":"Railway configuration: UTILITYHUB_PASSWORD must contain at least 16 characters. Update the service variable and deploy."})
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 < length <= 4096 or not self.headers.get("Content-Type", "").startswith("application/json"):
