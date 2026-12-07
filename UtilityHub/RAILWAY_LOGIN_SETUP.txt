@@ -1,13 +1,2 @@
-Railway login and signing setup
-1. Merge toolkit/UtilityHub into your existing repository. Never commit notice-signature.private.png.
-2. In Railway > your UtilityHub service > Variables, add:
-   UTILITYHUB_USERNAME = your chosen username
-   UTILITYHUB_PASSWORD = a unique random password of at least 16 characters (prefer 24+)
-   NOTICE_SIGNATURE_BASE64 = private signature base64 (see below)
-3. In PowerShell, from toolkit/UtilityHub, run:
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path '.\notice-signature.private.png').Path)) | Set-Clipboard
-   Paste clipboard into NOTICE_SIGNATURE_BASE64 in Railway Variables. Clear clipboard afterward.
-4. Deploy the new code. Use your HTTPS Railway URL. Browser prompts for username/password.
-5. Dashboard > 10-Day Notices > upload Excel > enable signature if desired > generate > extract ZIP and print combined PDF.
-The old NOTICE_SIGNING_PRIVATE_DEPLOYMENT variable is no longer required. Railway fails closed if login credentials are missing. All HTTP routes including health and static files require login on Railway. If a Railway healthcheck path is configured, remove it or use a TCP check; unauthenticated HTTP healthchecks receive 401. Local loopback remains open unless login variables are set.
-Browser HTTP Basic authentication caches credentials; close all browser windows or use a private window to end access. Use HTTPS only remotely. Do not share the password or signature variable. No live Railway deployment was tested.
+Signature-only admin authorization. Dashboard and unsigned notices do not require login.
+Railway service variables: UTILITYHUB_USERNAME, UTILITYHUB_PASSWORD (16+ characters), NOTICE_SIGNATURE_BASE64 (existing encoded PNG). No additional variables. Redeploy after updating. Toggle signature ON to open admin dialog. Authorization is single-use, expires after 10 minutes, and is held in server memory. Use one Railway replica. Missing credentials block signing only. Keep the signature PNG out of Git. Use HTTPS and restrict the service to trusted staff via network/access controls because unsigned notices contain resident information. Public access also exposes other existing gadgets.
