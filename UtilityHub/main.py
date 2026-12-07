@@ -123,7 +123,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.respond(503, {"error":"Treasury rate unavailable; verify with Maryland DHCD."})
         if route == "/api/health":
-            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.5-railway-print-20261207", "backend": "Python standard library"})
+            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.6-auto-sign-20261207", "backend": "Python standard library"})
         if route == "/api/gadgets":
             return self.respond(200, {"gadgets": GADGETS})
         if route == "/api/settings":
@@ -175,7 +175,7 @@ class Handler(SimpleHTTPRequestHandler):
                 from notice_generator import generate
                 rate=Decimal(fields.get('late_rate','5'))
                 if not (Decimal('0')<=rate<=Decimal('10')):raise ValueError('Late fee rate must be between 0 and 10%.')
-                zip_bytes,summary=generate(data,fields.get('report_month',''),fields.get('notice_date',''),rate,fields.get('fee_included','no')=='yes',fields.get('service','pending'),fields.get('sign_notice','no')=='yes')
+                zip_bytes,summary=generate(data,fields.get('report_month',''),fields.get('notice_date',''),rate,fields.get('fee_included','no')=='yes',fields.get('service','pending'),True)
                 self.send_response(200)
                 self.send_header('Content-Type','application/zip')
                 self.send_header('Content-Disposition','attachment; filename="10-Day_Notices_Batch.zip"')
@@ -269,7 +269,7 @@ if __name__ == "__main__":
     except OSError as exc:
         print(f"Unable to start UtilityHub on port {PORT}: {exc}", flush=True)
         raise SystemExit(1)
-    print(f"UtilityHub v0.5-railway-print-20261207 running at http://localhost:{PORT}", flush=True)
+    print(f"UtilityHub v0.6-auto-sign-20261207 running at http://localhost:{PORT}", flush=True)
     if not os.environ.get("RAILWAY_ENVIRONMENT"):
         threading.Timer(1, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
     try:

@@ -60,17 +60,18 @@ def stamp(r, notice_date, fee, total, rent_claim, first_month, last_month, servi
     if signature:
         # Exact approved signature region, including unchanged printed line/label.
         p.insert_image(fitz.Rect(318,532,354,562),stream=signature,keep_proportion=False,overlay=True)
+        put(p,notice_date.strftime('%m/%d/%Y'),100,549,125)
         # Flatten signed page so the signature is not a separate PDF image.
         pix=p.get_pixmap(matrix=fitz.Matrix(4,4),alpha=False)
         flat=fitz.open(); fp=flat.new_page(width=p.rect.width,height=p.rect.height)
         fp.insert_image(fp.rect,pixmap=pix)
         b=flat.tobytes(garbage=4,deflate=True);flat.close();doc.close();return b
-    # Signature date remains blank for manual completion.
+    # Unsigned low-level stamp fallback (not used by batch generation).
     b=doc.tobytes(garbage=4,deflate=True);doc.close();return b
 
-def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, service, sign=False):
+def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, service, sign=True):
     signature=None
-    if sign:
+    if True:  # Every batch is signed, regardless of client input.
         encoded=os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip()
         path=Path(__file__).with_name("notice-signature.private.png")
         if not encoded and not path.is_file(): raise ValueError("Private signature not configured on server.")

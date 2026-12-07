@@ -1,5 +1,1 @@
-Railway root directory: UtilityHub
-Start command: python main.py
-Signature variable: NOTICE_SIGNATURE_BASE64 (existing value). No login required.
-Health endpoint: /api/health; version 0.5-railway-print-20261207.
-Restrict access to trusted staff: signing is not authenticated.
+Automatic signing release 0.6-auto-sign-20261207. Set NOTICE_SIGNATURE_BASE64 in Railway. No login or toggle. Every batch signed and dated. Restrict access to trusted staff. Verify service details before delivery. Check /api/health after deployment.
