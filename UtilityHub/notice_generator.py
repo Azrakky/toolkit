@@ -71,10 +71,10 @@ def stamp(r, notice_date, fee, total, rent_claim, first_month, last_month, servi
 def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, service, sign=False):
     signature=None
     if sign:
-        encoded=os.environ.get("NOTICE_SIGNATURE_BASE64")
+        encoded=os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip()
         path=Path(__file__).with_name("notice-signature.private.png")
         if not encoded and not path.is_file(): raise ValueError("Private signature not configured on server.")
-        signature=base64.b64decode(encoded,validate=True) if encoded else path.read_bytes()
+        signature=base64.b64decode("".join(encoded.split()),validate=True) if encoded else path.read_bytes()
     report=datetime.strptime(report_month+'-01','%Y-%m-%d')
     nd=datetime.strptime(notice_date,'%Y-%m-%d')
     wb=load_workbook(BytesIO(excel_bytes),read_only=True,data_only=True)

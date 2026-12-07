@@ -1,6 +1,5 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-import base64, hmac
 import json, threading, webbrowser, subprocess, sys, shutil, re, uuid, time, os, io
 from email.parser import BytesParser
 from email.policy import default
@@ -11,13 +10,10 @@ from urllib.parse import urlparse
 BASE = Path(__file__).resolve().parent
 FRONTEND = BASE / "frontend"
 SETTINGS = BASE / "settings.json"
-PORT = int(os.environ.get("PORT", "3000"))
+PORT = int(os.environ.get("PORT", "8080" if os.environ.get("RAILWAY_ENVIRONMENT") else "3000"))
 JOBS = {}
 JOBS_LOCK = threading.Lock()
 MAX_JOBS = 100
-SIGN_TOKENS = {}
-SIGN_LOCK = threading.Lock()
-SIGN_ATTEMPTS = []
 LOCAL_PRINT = os.environ.get("UTILITYHUB_LOCAL_PRINT") == "1" and not any(k.startswith("RAILWAY_") for k in os.environ)
 
 
@@ -127,7 +123,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.respond(503, {"error":"Treasury rate unavailable; verify with Maryland DHCD."})
         if route == "/api/health":
-            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.4-no-auth-20261207", "backend": "Python standard library"})
+            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.5-railway-print-20261207", "backend": "Python standard library"})
         if route == "/api/gadgets":
             return self.respond(200, {"gadgets": GADGETS})
         if route == "/api/settings":
@@ -273,7 +269,7 @@ if __name__ == "__main__":
     except OSError as exc:
         print(f"Unable to start UtilityHub on port {PORT}: {exc}", flush=True)
         raise SystemExit(1)
-    print(f"UtilityHub v0.4-no-auth-20261207 running at http://localhost:{PORT}", flush=True)
+    print(f"UtilityHub v0.5-railway-print-20261207 running at http://localhost:{PORT}", flush=True)
     if not os.environ.get("RAILWAY_ENVIRONMENT"):
         threading.Timer(1, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
     try:
