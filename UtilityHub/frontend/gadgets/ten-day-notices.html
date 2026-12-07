@@ -8,7 +8,7 @@ let token='', attempt=0, controller=null, expiryTimer=null;
 toggle.checked=false;
 function clearAuthorization(){token='';toggle.checked=false;clearTimeout(expiryTimer);}
 function cancelAuthorization(){attempt++;if(controller)controller.abort();controller=null;clearAuthorization();admin.reset();btn.disabled=false;btn.textContent='Authorize';if(dialog.open)dialog.close();}
-toggle.addEventListener('change',()=>{const requested=toggle.checked;clearAuthorization();if(requested){admin.reset();msg.textContent='';dialog.showModal();admin.elements.username.focus();}});
+toggle.addEventListener('change',async()=>{const requested=toggle.checked;clearAuthorization();if(requested){try{const r=await fetch('/api/notices/local-print');if(r.ok&&(await r.json()).enabled){toggle.checked=true;s.textContent='Local printing: signature enabled.';return;}}catch(e){}admin.reset();msg.textContent='';dialog.showModal();admin.elements.username.focus();}});
 document.getElementById('cancelAuth').onclick=cancelAuthorization;
 dialog.addEventListener('cancel',e=>{e.preventDefault();cancelAuthorization();});
 admin.addEventListener('submit',async e=>{

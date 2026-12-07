@@ -18,6 +18,8 @@ MAX_JOBS = 100
 SIGN_TOKENS = {}
 SIGN_LOCK = threading.Lock()
 SIGN_ATTEMPTS = []
+LOCAL_PRINT = os.environ.get("UTILITYHUB_LOCAL_PRINT") == "1" and not any(k.startswith("RAILWAY_") for k in os.environ)
+
 
 def allowed_url(value):
     try:
@@ -115,6 +117,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         route = urlparse(self.path).path
+        if route == "/api/notices/local-print":
+            return self.respond(200, {"enabled": LOCAL_PRINT})
         if route == "/api/move/rate":
             try:
                 from move_rates import rate
@@ -206,7 +210,7 @@ class Handler(SimpleHTTPRequestHandler):
                     if key:fields[key]=part.get_payload(decode=True) if key=='file' else part.get_content().strip()
                 data=fields.get('file',b'')
                 if not data or len(data)>18_000_000:return self.respond(400,{'error':'Select a valid .xlsx report (18 MB max).'})
-                if fields.get('sign_notice','no') == 'yes':
+                if fields.get('sign_notice','no') == 'yes' and not LOCAL_PRINT:
                     token = self.headers.get('X-Signature-Authorization','')
                     with SIGN_LOCK:
                         expiry = SIGN_TOKENS.pop(token, 0)
@@ -305,7 +309,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     try:
-        server = ThreadingHTTPServer(("0.0.0.0" if os.environ.get("RAILWAY_ENVIRONMENT") else "127.0.0.1", PORT), Handler)
+        server = ThreadingHTTPServer(("0.0.0.0" if os.environ.get("RAILWAY_ENVIRONMENT") and not LOCAL_PRINT else "127.0.0.1", PORT), Handler)
     except OSError as exc:
         print(f"Unable to start UtilityHub on port {PORT}: {exc}", flush=True)
         raise SystemExit(1)

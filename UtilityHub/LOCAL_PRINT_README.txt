@@ -1,0 +1,1 @@
+Extract to a private folder, not your Git repository. Double-click Print Notices Locally.bat. Open http://localhost:3001/gadgets/ten-day-notices.html. Toggle signature ON and generate. No password locally. Railway still requires admin authorization. Keep signature PNG private. Close terminal when finished. Review notices before service.
