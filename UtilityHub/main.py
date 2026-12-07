@@ -145,40 +145,6 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
-        if route == "/api/notices/authorize":
-            user = os.environ.get("UTILITYHUB_USERNAME", "")
-            password = os.environ.get("UTILITYHUB_PASSWORD", "")
-            if not user.strip():
-                return self.respond(503, {"error":"Railway configuration: UTILITYHUB_USERNAME is missing or empty in the running service."})
-            if not password:
-                return self.respond(503, {"error":"Railway configuration: UTILITYHUB_PASSWORD is missing or empty in the running service."})
-            if len(password) < 16:
-                return self.respond(503, {"error":"Railway configuration: UTILITYHUB_PASSWORD must contain at least 16 characters. Update the service variable and deploy."})
-            try:
-                length = int(self.headers.get("Content-Length", "0"))
-                if not 0 < length <= 4096 or not self.headers.get("Content-Type", "").startswith("application/json"):
-                    return self.respond(400, {"error":"Invalid authorization request."})
-                data = json.loads(self.rfile.read(length))
-                if not isinstance(data, dict): raise ValueError()
-                u, pw = data.get("username"), data.get("password")
-                if not isinstance(u, str) or not isinstance(pw, str): raise ValueError()
-            except Exception:
-                return self.respond(400, {"error":"Invalid authorization request."})
-            with SIGN_LOCK:
-                now = time.monotonic()
-                SIGN_ATTEMPTS[:] = [t for t in SIGN_ATTEMPTS if now-t < 60]
-                for key in list(SIGN_TOKENS):
-                    if SIGN_TOKENS[key] <= now: del SIGN_TOKENS[key]
-                if len(SIGN_ATTEMPTS) >= 10:
-                    return self.respond(429, {"error":"Too many login attempts. Wait one minute."})
-                SIGN_ATTEMPTS.append(now)
-                valid = hmac.compare_digest(u.encode(), user.encode()) & hmac.compare_digest(pw.encode(), password.encode())
-                if not valid:
-                    return self.respond(403, {"error":"Incorrect admin credentials."})
-                import secrets
-                token = secrets.token_urlsafe(32)
-                SIGN_TOKENS[token] = now + 600
-            return self.respond(200, {"token":token})
         if route == "/api/links/shorten":
             try:
                 length = int(self.headers.get('Content-Length', '0'))
@@ -210,12 +176,6 @@ class Handler(SimpleHTTPRequestHandler):
                     if key:fields[key]=part.get_payload(decode=True) if key=='file' else part.get_content().strip()
                 data=fields.get('file',b'')
                 if not data or len(data)>18_000_000:return self.respond(400,{'error':'Select a valid .xlsx report (18 MB max).'})
-                if fields.get('sign_notice','no') == 'yes' and not LOCAL_PRINT:
-                    token = self.headers.get('X-Signature-Authorization','')
-                    with SIGN_LOCK:
-                        expiry = SIGN_TOKENS.pop(token, 0)
-                    if expiry <= time.monotonic():
-                        return self.respond(403, {'error':'Admin authorization required. Toggle signature on and log in again.'})
                 from notice_generator import generate
                 rate=Decimal(fields.get('late_rate','5'))
                 if not (Decimal('0')<=rate<=Decimal('10')):raise ValueError('Late fee rate must be between 0 and 10%.')

@@ -1,0 +1,1 @@
+No password required for notice generation. Railway uses NOTICE_SIGNATURE_BASE64. Keep access private; anyone with access can sign. Never commit notice-signature.private.png.

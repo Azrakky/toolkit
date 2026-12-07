@@ -71,8 +71,6 @@ def stamp(r, notice_date, fee, total, rent_claim, first_month, last_month, servi
 def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, service, sign=False):
     signature=None
     if sign:
-        if os.environ.get("RAILWAY_ENVIRONMENT") and (not os.environ.get("UTILITYHUB_USERNAME") or len(os.environ.get("UTILITYHUB_PASSWORD", "")) < 16 or ":" in os.environ.get("UTILITYHUB_USERNAME", "")):
-            raise ValueError("Signing requires configured UtilityHub login credentials.")
         encoded=os.environ.get("NOTICE_SIGNATURE_BASE64")
         path=Path(__file__).with_name("notice-signature.private.png")
         if not encoded and not path.is_file(): raise ValueError("Private signature not configured on server.")
