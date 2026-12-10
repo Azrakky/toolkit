@@ -1,0 +1,6 @@
+Resident Ledger Lookup — Railway setup
+1. Deploy this code. Add a Railway persistent volume mounted at /data (one replica).
+2. Keep UTILITYHUB_USERNAME and UTILITYHUB_PASSWORD (16+ characters) in the running service. Ledger endpoints require these credentials; existing signature-only authentication remains unchanged. Use HTTPS. No public archive access.
+3. Open Resident Ledger Lookup, log in, expand Update Ledger Database, choose your original Donaldson workbook, and validate/import once. The JSON archive is saved privately on the volume, not in GitHub. Subsequent searches do not require uploads.
+4. Search 800-1A, 8001A, name or resident code. Print / Save as PDF uses the browser print dialog and only the selected ledger.
+All ledger access currently uses the existing admin credentials; there is no separate regular-user role. No standalone HTML reference was supplied; implementation uses the workbook directly. Existing dashboard is public in the base release; ledger endpoints are protected separately. Restrict overall site access to staff. Do not commit resident data.

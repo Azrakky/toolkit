@@ -1,2 +1,8 @@
-
 notice-signature.private.png
+.env
+.env.*
+__pycache__/
+settings.json
+private_data/
+resident_ledgers.json
+*Donaldson*.xlsx

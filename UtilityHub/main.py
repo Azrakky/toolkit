@@ -1,5 +1,6 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
+import base64, hmac
 import json, threading, webbrowser, subprocess, sys, shutil, re, uuid, time, os, io
 from email.parser import BytesParser
 from email.policy import default
@@ -14,8 +15,9 @@ PORT = int(os.environ.get("PORT", "8080" if os.environ.get("RAILWAY_ENVIRONMENT"
 JOBS = {}
 JOBS_LOCK = threading.Lock()
 MAX_JOBS = 100
-LOCAL_PRINT = os.environ.get("UTILITYHUB_LOCAL_PRINT") == "1" and not any(k.startswith("RAILWAY_") for k in os.environ)
-
+SIGN_TOKENS = {}
+SIGN_LOCK = threading.Lock()
+SIGN_ATTEMPTS = []
 
 def allowed_url(value):
     try:
@@ -111,10 +113,15 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def log_message(self, format, *args):
+        if not urlparse(getattr(self,"path","")).path.startswith("/api/ledgers"):
+            super().log_message(format,*args)
+
     def do_GET(self):
         route = urlparse(self.path).path
-        if route == "/api/notices/local-print":
-            return self.respond(200, {"enabled": LOCAL_PRINT})
+        if route.startswith("/api/ledgers/"):
+            from resident_ledger_lookup.service import handle
+            return handle(self,self.command)
         if route == "/api/move/rate":
             try:
                 from move_rates import rate
@@ -123,7 +130,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.respond(503, {"error":"Treasury rate unavailable; verify with Maryland DHCD."})
         if route == "/api/health":
-            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.6-auto-sign-20261207", "backend": "Python standard library"})
+            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.10-resident-ledger", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
         if route == "/api/gadgets":
             return self.respond(200, {"gadgets": GADGETS})
         if route == "/api/settings":
@@ -141,6 +148,57 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
+        if route.startswith("/api/ledgers/"):
+            from resident_ledger_lookup.service import handle
+            return handle(self,self.command)
+        if route == "/api/welcome-letter/generate":
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if not 0<length<=16000: return self.respond(400,{'error':'Invalid request size.'})
+                from welcome_letter.generator import generate
+                content, filename=generate(json.loads(self.rfile.read(length)))
+                self.send_response(200)
+                self.send_header('Content-Type','application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+                self.send_header('Content-Disposition',f'attachment; filename="{filename}"')
+                self.send_header('Content-Length',str(len(content)))
+                self.end_headers(); self.wfile.write(content)
+            except (ValueError, TypeError, AttributeError) as exc: return self.respond(400,{'error':str(exc)[:300]})
+            except Exception: return self.respond(500,{'error':'Unable to generate welcome letter.'})
+            return
+        if route == "/api/notices/authorize":
+            user = os.environ.get("UTILITYHUB_USERNAME", "")
+            password = os.environ.get("UTILITYHUB_PASSWORD", "")
+            if not user.strip():
+                return self.respond(503, {"error":"Railway configuration: UTILITYHUB_USERNAME is missing or empty in the running service."})
+            if not password:
+                return self.respond(503, {"error":"Railway configuration: UTILITYHUB_PASSWORD is missing or empty in the running service."})
+            if len(password) < 16:
+                return self.respond(503, {"error":"Railway configuration: UTILITYHUB_PASSWORD must contain at least 16 characters. Update the service variable and deploy."})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 4096 or not self.headers.get("Content-Type", "").startswith("application/json"):
+                    return self.respond(400, {"error":"Invalid authorization request."})
+                data = json.loads(self.rfile.read(length))
+                if not isinstance(data, dict): raise ValueError()
+                u, pw = data.get("username"), data.get("password")
+                if not isinstance(u, str) or not isinstance(pw, str): raise ValueError()
+            except Exception:
+                return self.respond(400, {"error":"Invalid authorization request."})
+            with SIGN_LOCK:
+                now = time.monotonic()
+                SIGN_ATTEMPTS[:] = [t for t in SIGN_ATTEMPTS if now-t < 60]
+                for key in list(SIGN_TOKENS):
+                    if SIGN_TOKENS[key] <= now: del SIGN_TOKENS[key]
+                if len(SIGN_ATTEMPTS) >= 10:
+                    return self.respond(429, {"error":"Too many login attempts. Wait one minute."})
+                SIGN_ATTEMPTS.append(now)
+                valid = hmac.compare_digest(u.encode(), user.encode()) & hmac.compare_digest(pw.encode(), password.encode())
+                if not valid:
+                    return self.respond(403, {"error":"Incorrect admin credentials."})
+                import secrets
+                token = secrets.token_urlsafe(32)
+                SIGN_TOKENS[token] = now + 600
+            return self.respond(200, {"token":token})
         if route == "/api/links/shorten":
             try:
                 length = int(self.headers.get('Content-Length', '0'))
@@ -172,10 +230,16 @@ class Handler(SimpleHTTPRequestHandler):
                     if key:fields[key]=part.get_payload(decode=True) if key=='file' else part.get_content().strip()
                 data=fields.get('file',b'')
                 if not data or len(data)>18_000_000:return self.respond(400,{'error':'Select a valid .xlsx report (18 MB max).'})
+                if fields.get('sign_notice','no') == 'yes':
+                    token = self.headers.get('X-Signature-Authorization','')
+                    with SIGN_LOCK:
+                        expiry = SIGN_TOKENS.pop(token, 0)
+                    if expiry <= time.monotonic():
+                        return self.respond(403, {'error':'Admin authorization required. Toggle signature on and log in again.'})
                 from notice_generator import generate
                 rate=Decimal(fields.get('late_rate','5'))
                 if not (Decimal('0')<=rate<=Decimal('10')):raise ValueError('Late fee rate must be between 0 and 10%.')
-                zip_bytes,summary=generate(data,fields.get('report_month',''),fields.get('notice_date',''),rate,fields.get('fee_included','no')=='yes',fields.get('service','pending'),True)
+                zip_bytes,summary=generate(data,fields.get('report_month',''),fields.get('notice_date',''),rate,fields.get('fee_included','no')=='yes',fields.get('service','pending'),fields.get('sign_notice','no')=='yes')
                 self.send_response(200)
                 self.send_header('Content-Type','application/zip')
                 self.send_header('Content-Disposition','attachment; filename="10-Day_Notices_Batch.zip"')
@@ -265,11 +329,11 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     try:
-        server = ThreadingHTTPServer(("0.0.0.0" if os.environ.get("RAILWAY_ENVIRONMENT") and not LOCAL_PRINT else "127.0.0.1", PORT), Handler)
+        server = ThreadingHTTPServer(("0.0.0.0" if os.environ.get("RAILWAY_ENVIRONMENT") else "127.0.0.1", PORT), Handler)
     except OSError as exc:
         print(f"Unable to start UtilityHub on port {PORT}: {exc}", flush=True)
         raise SystemExit(1)
-    print(f"UtilityHub v0.6-auto-sign-20261207 running at http://localhost:{PORT}", flush=True)
+    print(f"UtilityHub v0.9 running at http://localhost:{PORT}", flush=True)
     if not os.environ.get("RAILWAY_ENVIRONMENT"):
         threading.Timer(1, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
     try:

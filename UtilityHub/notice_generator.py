@@ -60,22 +60,20 @@ def stamp(r, notice_date, fee, total, rent_claim, first_month, last_month, servi
     if signature:
         # Exact approved signature region, including unchanged printed line/label.
         p.insert_image(fitz.Rect(318,532,354,562),stream=signature,keep_proportion=False,overlay=True)
-        put(p,notice_date.strftime('%m/%d/%Y'),100,549,125)
         # Flatten signed page so the signature is not a separate PDF image.
         pix=p.get_pixmap(matrix=fitz.Matrix(4,4),alpha=False)
         flat=fitz.open(); fp=flat.new_page(width=p.rect.width,height=p.rect.height)
         fp.insert_image(fp.rect,pixmap=pix)
         b=flat.tobytes(garbage=4,deflate=True);flat.close();doc.close();return b
-    # Unsigned low-level stamp fallback (not used by batch generation).
+    # Signature date remains blank for manual completion.
     b=doc.tobytes(garbage=4,deflate=True);doc.close();return b
 
-def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, service, sign=True):
+def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, service, sign=False):
     signature=None
-    if True:  # Every batch is signed, regardless of client input.
+    if sign:
         encoded=os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip()
-        path=Path(__file__).with_name("notice-signature.private.png")
-        if not encoded and not path.is_file(): raise ValueError("Private signature not configured on server.")
-        signature=base64.b64decode("".join(encoded.split()),validate=True) if encoded else path.read_bytes()
+        if not encoded: raise ValueError("Set NOTICE_SIGNATURE_BASE64 in the running service.")
+        signature=base64.b64decode("".join(encoded.split()),validate=True)
     report=datetime.strptime(report_month+'-01','%Y-%m-%d')
     nd=datetime.strptime(notice_date,'%Y-%m-%d')
     wb=load_workbook(BytesIO(excel_bytes),read_only=True,data_only=True)
