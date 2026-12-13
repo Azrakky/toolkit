@@ -16,11 +16,11 @@ def generate(data):
     replace(d.paragraphs[12],f"Address: {v['address']} | Unit: {v['unit']} | Move-in date: {dt(v['day'])}")
     t=d.tables[0]
     for i in (1,2): replace(t.rows[i].cells[1].paragraphs[0],cash(v['rent']))
-    if v['enabled']:
+    for charge in v['charges']:
         tr=deepcopy(t.rows[2]._tr); t.rows[-1]._tr.addprevious(tr)
         row=_Row(tr,t)
-        replace(row.cells[0].paragraphs[0],v['description'])
-        replace(row.cells[1].paragraphs[0],cash(v['extra']))
+        replace(row.cells[0].paragraphs[0],charge['description'])
+        replace(row.cells[1].paragraphs[0],cash(charge['amount']))
     replace(t.rows[-1].cells[1].paragraphs[0],cash(v['total']))
     replace(d.paragraphs[15],f"{'Full rent' if v['day'].day==1 else 'Prorated rent'} due on {dt(v['next'])}: {cash(v['prorated'])}")
     replace(d.paragraphs[16],f"Regular monthly rent {'continues' if v['day'].day==1 else 'resumes'} on {dt(v['regular'])}: {cash(v['rent'])}")

@@ -6,3 +6,5 @@ settings.json
 private_data/
 resident_ledgers.json
 *Donaldson*.xlsx
+*.sqlite3
+*.sqlite3-*

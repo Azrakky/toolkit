@@ -119,6 +119,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         route = urlparse(self.path).path
+        if route.startswith("/api/ch-invoices/"):
+            from ch_invoice.service import handle
+            return handle(self,self.command)
         if route.startswith("/api/ledgers/"):
             from resident_ledger_lookup.service import handle
             return handle(self,self.command)
@@ -130,7 +133,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.respond(503, {"error":"Treasury rate unavailable; verify with Maryland DHCD."})
         if route == "/api/health":
-            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.10-resident-ledger", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
+            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.12-ch-invoices", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
         if route == "/api/gadgets":
             return self.respond(200, {"gadgets": GADGETS})
         if route == "/api/settings":
@@ -148,6 +151,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
+        if route.startswith("/api/ch-invoices/"):
+            from ch_invoice.service import handle
+            return handle(self,self.command)
         if route.startswith("/api/ledgers/"):
             from resident_ledger_lookup.service import handle
             return handle(self,self.command)
