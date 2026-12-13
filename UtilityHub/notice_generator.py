@@ -68,12 +68,12 @@ def stamp(r, notice_date, fee, total, rent_claim, first_month, last_month, servi
     # Signature date remains blank for manual completion.
     b=doc.tobytes(garbage=4,deflate=True);doc.close();return b
 
-def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, service, sign=False):
-    signature=None
-    if sign:
+def generate(excel_bytes, report_month, notice_date, fee_rate, fee_included, service, sign=False, signature=None):
+    if sign and signature is None:
         encoded=os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip()
         if not encoded: raise ValueError("Set NOTICE_SIGNATURE_BASE64 in the running service.")
         signature=base64.b64decode("".join(encoded.split()),validate=True)
+    if not sign: signature=None
     report=datetime.strptime(report_month+'-01','%Y-%m-%d')
     nd=datetime.strptime(notice_date,'%Y-%m-%d')
     wb=load_workbook(BytesIO(excel_bytes),read_only=True,data_only=True)

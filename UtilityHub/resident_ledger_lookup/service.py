@@ -47,16 +47,8 @@ def load():
         if CACHE is None: CACHE=json.loads(path().read_text(encoding='utf8'))
         return CACHE
 def auth(h):
-    user=os.environ.get('UTILITYHUB_USERNAME',''); pw=os.environ.get('UTILITYHUB_PASSWORD','')
-    if not user.strip() or len(pw)<16: h.respond(503,{'error':'Configure Railway admin username and password (16+ characters).'});return False
-    try:
-        scheme,token=h.headers.get('Authorization','').split(' ',1); u,p=base64.b64decode(token,validate=True).decode().split(':',1)
-        ok=scheme.lower()=='basic' and hmac.compare_digest(u.encode(),user.encode()) and hmac.compare_digest(p.encode(),pw.encode())
-    except Exception: ok=False
-    if ok:return True
-    with LOCK:
-        now=time.monotonic(); ATTEMPTS[:]=[t for t in ATTEMPTS if now-t<60]; ATTEMPTS.append(now); limited=len(ATTEMPTS)>20
-    h.respond(429 if limited else 401,{'error':'Too many attempts. Wait one minute.' if limited else 'Incorrect admin credentials.'});return False
+    if getattr(h,'role',None) in ('admin','assistant'): return True
+    h.respond(401,{'error':'Sign in first.'});return False
 def handle(h,method):
     if not auth(h):return
     route=urlparse(h.path).path
