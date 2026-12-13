@@ -24,8 +24,13 @@ def verify(role,u,p):
 def create(role,u,p,code=''):
     if not re.fullmatch(r'[A-Za-z0-9_.@-]{3,80}',u) or not 16<=len(p)<=256:raise ValueError('Username must be 3–80 characters; password 16–256 characters.')
     if role=='admin':
-        key=os.getenv('UTILITYHUB_SETUP_CODE','')
-        if len(key)<24 or not hmac.compare_digest(key.encode(),code.encode()):raise ValueError('Invalid setup code or setup not configured.')
+        key = os.getenv('UTILITYHUB_SETUP_CODE', '').strip()
+        if not key:
+            raise ValueError('Setup code missing from environment variables.')
+        if len(key) < 24:
+            raise ValueError('Setup code must contain at least 24 characters.')
+        if not hmac.compare_digest(key.encode(), code.strip().encode()):
+            raise ValueError('Setup code does not match.')
     salt=secrets.token_hex(16); digest=hashpw(p,salt)
     with closing(db()) as c, c:
         c.execute('BEGIN IMMEDIATE')
