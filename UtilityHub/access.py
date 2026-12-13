@@ -6,9 +6,7 @@ SESSIONS={}; ATTEMPTS=[]; LOCK=threading.Lock()
 def credentials(role):
     prefix='UTILITYHUB_' if role=='admin' else 'UTILITYHUB_ASSISTANT_'
     return os.getenv(prefix+'USERNAME',''),os.getenv(prefix+'PASSWORD','')
-def valid(role,u,p):
-    a,b=credentials(role)
-    return bool(a and len(b)>=16 and hmac.compare_digest(a.encode(),u.encode()) and hmac.compare_digest(b.encode(),p.encode()))
+from accounts import verify as valid, create, exists, verify_password
 def read(h,limit=300000):
     n=int(h.headers.get('Content-Length','0'))
     if not 0<n<=limit: raise ValueError('Invalid request size')
@@ -38,7 +36,29 @@ def gate(h):
     h.role=role;h.session_token=token
     if route=='/api/health' and h.command=='GET':return True
     if route=='/login.html' and h.command=='GET':return True
-    if route=='/api/login' and h.command=='POST':
+    if route=='/api/register' and h.command=='POST':
+        try:
+            if limited():h.respond(429,{'error':'Try again in one minute.'});return False
+            d=read(h,8192)
+            create('admin',str(d.get('username','')),str(d.get('password','')),str(d.get('code','')))
+            with LOCK:SESSIONS.clear()
+            h.respond(201,{'ok':True})
+        except ValueError as e:h.respond(400,{'error':str(e)})
+        except Exception:h.respond(503,{'error':'Account storage unavailable.'})
+        return False
+    if route=='/api/accounts/assistant' and h.command=='POST':
+        if role!='admin':h.respond(403,{'error':'Administrator access required.'});return False
+        try:
+            d=read(h,8192)
+            create('assistant',str(d.get('username','')),str(d.get('password','')))
+            with LOCK:
+                for k,v in list(SESSIONS.items()):
+                    if v[0]=='assistant':SESSIONS.pop(k,None)
+            h.respond(201,{'ok':True})
+        except ValueError as e:h.respond(400,{'error':str(e)})
+        except Exception:h.respond(503,{'error':'Account storage unavailable.'})
+        return False
+    if route=='/api/login'  and h.command=='POST':
         try:
             if limited():h.respond(429,{'error':'Try again in one minute.'});return False
             d=read(h,8192);r=next((r for r in ('admin','assistant') if valid(r,str(d.get('username','')),str(d.get('password','')))),None)
@@ -61,8 +81,8 @@ def gate(h):
 def authorize_signature(h):
     try:
         if limited():return h.respond(429,{'error':'Try again in one minute.'})
-        d=read(h);u,p=credentials(h.role)
-        if not valid(h.role,u,str(d.get('password',''))):return h.respond(403,{'error':'Incorrect account password.'})
+        d=read(h)
+        if not verify_password(h.role,str(d.get('password',''))):return h.respond(403,{'error':'Incorrect account password.'})
         if h.role=='assistant' and os.getenv('UTILITYHUB_ASSISTANT_CAN_SIGN')!='yes':return h.respond(403,{'error':'Administrator must authorize assistant signing.'})
         if d.get('mode')=='saved':
             if h.role!='admin':return h.respond(403,{'error':'Saved administrator signature is private.'})

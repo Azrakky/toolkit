@@ -133,7 +133,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.respond(503, {"error":"Treasury rate unavailable; verify with Maryland DHCD."})
         if route == "/api/health":
-            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.13-login-signature", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
+            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.14-account-creation", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
         if route == "/api/gadgets":
             return self.respond(200, {"gadgets": GADGETS})
         if route == "/api/settings":
