@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UtilityHub — Dashboard</title>
-<link rel="stylesheet" href="/style.css?v=overview-20261127-1">
+<link rel="stylesheet" href="/style.css?v=logout-0142">
 </head>
 <body>
 <aside class="sidebar">
@@ -14,6 +14,7 @@
   </nav>
 </aside>
 <main class="workspace">
+  <div class="account-toolbar"><form action="/api/logout" method="post"><button class="subtle-button" type="submit">Log out</button></form></div>
   <section class="page" id="dashboard">
     <div class="intro">
       <h1>Dashboard</h1>
@@ -83,5 +84,5 @@
 <script src="/app.js?v=cards-20261123-2"></script>
 <script src="/overview.js?v=1"></script>
 <script src="/logos.js?v=1"></script>
-<script>fetch('/api/me').then(r=>r.json()).then(v=>{if(v.role!=='admin')return;const section=document.createElement('section');section.className='overview-card';section.innerHTML='<h2>User Management</h2><p>Create your assistant account. Only one assistant account is supported in this release.</p><form id="assistant-create"><label>Username<input name="username" required maxlength="80" autocomplete="off"></label><label>Password<input name="password" type="password" required minlength="16" maxlength="256" autocomplete="new-password"></label><button>Create assistant account</button></form><p role="status" id="assistant-status"></p>';const heading=[...document.querySelectorAll('h1')].find(x=>x.textContent==='Settings');if(!heading)return;heading.parentElement.after(section);section.querySelector('form').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/accounts/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});const v=await r.json();section.querySelector('#assistant-status').textContent=r.ok?'Assistant account created.':v.error;if(r.ok)e.target.reset()}catch{section.querySelector('#assistant-status').textContent='Connection failed'}}});</script><script>fetch('/api/me').then(r=>r.json()).then(v=>{if(v.role==='assistant')document.querySelectorAll('a[href*="ch-invoice"]').forEach(a=>{const c=a.closest('.card');(c||a).hidden=true})});</script><form action="/api/logout" method="post" style="position:fixed;right:12px;bottom:12px"><button type="submit">Sign out</button></form></body>
+<script>fetch('/api/me').then(r=>r.json()).then(v=>{if(v.role!=='admin')return;const section=document.createElement('section');section.className='overview-card';section.innerHTML='<h2>User Management</h2><p>Create your assistant account. Only one assistant account is supported in this release.</p><form id="assistant-create"><label>Username<input name="username" required maxlength="80" autocomplete="off"></label><label>Password<input name="password" type="password" required minlength="16" maxlength="256" autocomplete="new-password"></label><button>Create assistant account</button></form><p role="status" id="assistant-status"></p>';const heading=[...document.querySelectorAll('h1')].find(x=>x.textContent==='Settings');if(!heading)return;heading.parentElement.after(section);section.querySelector('form').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/accounts/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});const v=await r.json();section.querySelector('#assistant-status').textContent=r.ok?'Assistant account created.':v.error;if(r.ok)e.target.reset()}catch{section.querySelector('#assistant-status').textContent='Connection failed'}}});</script><script>fetch('/api/me').then(r=>r.json()).then(v=>{if(v.role==='assistant')document.querySelectorAll('a[href*="ch-invoice"]').forEach(a=>{const c=a.closest('.card');(c||a).hidden=true})});</script></body>
 </html>
