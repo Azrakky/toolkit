@@ -133,7 +133,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.respond(503, {"error":"Treasury rate unavailable; verify with Maryland DHCD."})
         if route == "/api/health":
-            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.14-account-creation", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
+            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.14.4-single-renewal", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
         if route == "/api/gadgets":
             return self.respond(200, {"gadgets": GADGETS})
         if route == "/api/settings":
@@ -223,6 +223,21 @@ class Handler(SimpleHTTPRequestHandler):
                 self.end_headers();self.wfile.write(zip_bytes)
             except Exception as exc:
                 return self.respond(400,{'error':str(exc)[:500]})
+            return
+
+        if route == "/api/renewals/single":
+            try:
+                from access import read
+                from renewal_generator import generate_single
+                fields = read(self, 8192)
+                data, filename = generate_single(str(fields.get('unit','')), str(fields.get('name','')), str(fields.get('rent','')), str(fields.get('effective_date','')))
+                self.send_response(200)
+                self.send_header('Content-Type','application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+                self.send_header('Content-Disposition',f'attachment; filename="{filename}"')
+                self.send_header('Content-Length',str(len(data)))
+                self.end_headers(); self.wfile.write(data)
+            except Exception as exc:
+                return self.respond(400, {'error':str(exc)[:500]})
             return
 
         if route in ("/api/renewals/generate", "/api/renewals/combined"):

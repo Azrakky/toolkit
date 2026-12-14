@@ -37,16 +37,7 @@ def generate(data, effective, combined=False):
                 if any(re.fullmatch(r'(?:grand\s+|sub\s*)?totals?:?', str(v or '').strip(), re.I) for v in (unit,name)): continue
                 if str(unit).strip().lower() in ('unit','unit number'): continue
                 try:
-                    m = re.fullmatch(r'(\d{3})(?:\s*[-–—/#]\s*|\s+)(?:apt\.?\s*#?\s*)?([A-Za-z0-9]+)',str(unit).strip(),re.I)
-                    if not m: raise ValueError(f'Invalid unit {unit!r}')
-                    building, apt = m.groups(); apt=apt.upper(); unit=f'{building}-{apt}'
-                    street = {'2':'S. Marlyn Ave.','9':'Garden Dr.','8':'Brunswick Rd.','5':'S. Marlyn Ave.','4':'S. Marlyn Ave.'}.get(building[0])
-                    if not street: raise ValueError('Unknown building')
-                    if not name or not str(name).strip(): raise ValueError('Missing tenant name')
-                    name=str(name).strip().title()
-                    amount=Decimal(str(rent).replace('$','').replace(',','').strip())
-                    if not amount.is_finite() or amount<=0: raise ValueError('Invalid rent')
-                    new=(amount*Decimal('1.01')/5).quantize(Decimal('1'),rounding=ROUND_HALF_UP)*5
+                    unit, name, replacements = renewal_fields(unit, name, rent, effective)
                 except Exception as exc:
                     errors.append(f'Row {row}: {exc}'); continue
                 if combined:
@@ -57,10 +48,7 @@ def generate(data, effective, combined=False):
                 else:
                     d=Document(TEMPLATE)
                     paragraphs=d.paragraphs
-                replacements={'807 Brunswick Rd. Apt 1A Essex, MD 21221':f'{building} {street} Apt {apt} Essex, MD 21221','807-1A':unit,'Daniel Blanco':name,'1,050.00':f'{new:,.2f}','1,250.00':f'{new+200:,.2f}','January 1, 2027':formatted}
-                for p in paragraphs:
-                    for r in p.runs:
-                        if r.text in replacements: r.text=replacements[r.text]
+                fill_paragraphs(paragraphs, replacements)
                 if not combined:
                     b=BytesIO(); d.save(b)
                     short=re.sub(r'[^\w. -]','_',name[0]+'.'+name.split()[-1])
@@ -79,3 +67,33 @@ def generate(data, effective, combined=False):
 def generate_combined(data, effective):
     return generate(data, effective, combined=True)
 
+
+def renewal_fields(unit, name, rent, effective):
+    day = date.fromisoformat(effective)
+    formatted = f'{day:%B} {day.day}, {day.year}'
+    m = re.fullmatch(r'(\d{3})(?:\s*[-–—/#]\s*|\s+)(?:apt\.?\s*#?\s*)?([A-Za-z0-9]+)',str(unit).strip(),re.I)
+    if not m: raise ValueError(f'Invalid unit {unit!r}')
+    building, apt = m.groups(); apt=apt.upper(); unit=f'{building}-{apt}'
+    street = {'2':'S. Marlyn Ave.','9':'Garden Dr.','8':'Brunswick Rd.','5':'S. Marlyn Ave.','4':'S. Marlyn Ave.'}.get(building[0])
+    if not street: raise ValueError('Unknown building')
+    if not name or not str(name).strip(): raise ValueError('Missing tenant name')
+    name=str(name).strip().title()
+    amount=Decimal(str(rent).replace('$','').replace(',','').strip())
+    if not amount.is_finite() or amount<=0: raise ValueError('Invalid rent')
+    new=(amount*Decimal('1.01')/5).quantize(Decimal('1'),rounding=ROUND_HALF_UP)*5
+
+    replacements={'807 Brunswick Rd. Apt 1A Essex, MD 21221':f'{building} {street} Apt {apt} Essex, MD 21221','807-1A':unit,'Daniel Blanco':name,'1,050.00':f'{new:,.2f}','1,250.00':f'{new+200:,.2f}','January 1, 2027':formatted}
+    return unit, name, replacements
+
+def fill_paragraphs(paragraphs, replacements):
+    for p in paragraphs:
+        for r in p.runs:
+            if r.text in replacements: r.text=replacements[r.text]
+
+def generate_single(unit, name, rent, effective):
+    unit, name, replacements = renewal_fields(unit, name, rent, effective)
+    d = Document(TEMPLATE)
+    fill_paragraphs(d.paragraphs, replacements)
+    out = BytesIO()
+    d.save(out)
+    return out.getvalue(), f"Lease_Renewal_{unit}.docx"
