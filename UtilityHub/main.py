@@ -68,6 +68,7 @@ def run_conversion(job_id, url, fmt, quality, folder):
         update_job(job_id, status="failed", message=f"Could not run converter: {exc}")
 
 GADGETS = [
+    {"id":"serv-generator","name":"SERV Generator","description":"Prepare and track SERV approvals.","status":"ready"},
     {"id":"move-calculator","name":"Move-In & Move-Out Calculator","status":"ready"},
     {"id": "qr-code", "name": "QR Code & URL Shortener", "description": "Generate QR codes and short links.", "status": "ready"},
     {"id": "vendor-invoice", "name": "Vendor Invoice Generator", "description": "Create printable vendor invoices.", "status": "ready"},
@@ -119,6 +120,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         route = urlparse(self.path).path
+        if route.startswith("/api/serv/"):
+            from serv_generator.service import handle
+            return handle(self,self.command)
         if route.startswith("/api/ch-invoices/"):
             from ch_invoice.service import handle
             return handle(self,self.command)
@@ -133,7 +137,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.respond(503, {"error":"Treasury rate unavailable; verify with Maryland DHCD."})
         if route == "/api/health":
-            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.14.4-single-renewal", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
+            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.15-serv", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
         if route == "/api/gadgets":
             return self.respond(200, {"gadgets": GADGETS})
         if route == "/api/settings":
@@ -151,6 +155,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
+        if route.startswith("/api/serv/"):
+            from serv_generator.service import handle
+            return handle(self,self.command)
         if route.startswith("/api/ch-invoices/"):
             from ch_invoice.service import handle
             return handle(self,self.command)
