@@ -68,6 +68,7 @@ def run_conversion(job_id, url, fmt, quality, folder):
         update_job(job_id, status="failed", message=f"Could not run converter: {exc}")
 
 GADGETS = [
+    {"id":"lease-renewal-reminders","name":"Lease Renewal Reminders","description":"Identify pending renewals and generate printable reminders.","status":"ready"},
     {"id":"serv-generator","name":"SERV Generator","description":"Prepare and track SERV approvals.","status":"ready"},
     {"id":"move-calculator","name":"Move-In & Move-Out Calculator","status":"ready"},
     {"id": "qr-code", "name": "QR Code & URL Shortener", "description": "Generate QR codes and short links.", "status": "ready"},
@@ -120,6 +121,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         route = urlparse(self.path).path
+        if route.startswith("/api/lease-renewal-reminders/"):
+            from lease_renewal_reminders.routes import handle
+            return handle(self,self.command)
         if route.startswith("/api/serv/"):
             from serv_generator.service import handle
             return handle(self,self.command)
@@ -137,7 +141,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.respond(503, {"error":"Treasury rate unavailable; verify with Maryland DHCD."})
         if route == "/api/health":
-            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.15-serv", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
+            return self.respond(200, {"ok": True, "app": "UtilityHub", "version": "0.16-renewal-reminders", "backend": "Python standard library", "signing_config": {"username_set": bool(os.environ.get("UTILITYHUB_USERNAME", "").strip()), "password_valid_length": len(os.environ.get("UTILITYHUB_PASSWORD", "")) >= 16, "signature_set": bool(os.environ.get("NOTICE_SIGNATURE_BASE64", "").strip())}})
         if route == "/api/gadgets":
             return self.respond(200, {"gadgets": GADGETS})
         if route == "/api/settings":
@@ -155,6 +159,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
+        if route.startswith("/api/lease-renewal-reminders/"):
+            from lease_renewal_reminders.routes import handle
+            return handle(self,self.command)
         if route.startswith("/api/serv/"):
             from serv_generator.service import handle
             return handle(self,self.command)
@@ -330,7 +337,7 @@ if __name__ == "__main__":
     except OSError as exc:
         print(f"Unable to start UtilityHub on port {PORT}: {exc}", flush=True)
         raise SystemExit(1)
-    print(f"UtilityHub v0.9 running at http://localhost:{PORT}", flush=True)
+    print(f"UtilityHub v0.16 running at http://localhost:{PORT}", flush=True)
     if not os.environ.get("RAILWAY_ENVIRONMENT") and not os.environ.get("PORT"):
         threading.Timer(1, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
     try:
