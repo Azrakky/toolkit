@@ -1,0 +1,1 @@
+Archived from Toolkit v0.16 at the owner's direction. Not served, imported, or migrated by Toolkit v0.18. Keep the old ch_invoices.sqlite3 separately in your secure backup; do not import it into Toolkit or the separate C&H database automatically.

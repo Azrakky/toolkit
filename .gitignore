@@ -1,23 +1,21 @@
-# Python cache
-__pycache__/
-*.pyc
-*.pyo
-
-# Python environments
-.venv/
-venv/
-
-# Private configuration
+notice-signature.private.png
 .env
 .env.*
+__pycache__/
+settings.json
+private_data/
+resident_ledgers.json
+*Donaldson*.xlsx
+*.sqlite3
+*.sqlite3-*
+
 !.env.example
-
-# Downloaded media
-downloads/
-temp/
-*.mp3
-*.mp4
-*.part
-
-notice-signature.png
-notice-signature.private.png
+.venv/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-*
+migration-backup*/
+.envrc

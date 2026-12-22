@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: toolkit
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/health
+    envVars:
+      - key: STORAGE_MODE
+        value: cloud
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: MONGODB_DATABASE
+        value: utilityhub
+      - key: B2_BUCKET
+        value: ToolkitPrivateFiles
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: B2_KEY_ID
+        sync: false
+      - key: B2_APPLICATION_KEY
+        sync: false
+      - key: B2_ENDPOINT
+        value: https://s3.us-east-005.backblazeb2.com
+      - key: SESSION_SECRET
+        sync: false

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UtilityHub — Dashboard</title>
+<link rel="stylesheet" href="/style.css?v=logout-0142">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">UtilityHub</div>
+  <nav aria-label="Main navigation">
+    <button type="button" class="nav-item active" data-page="dashboard"><span class="nav-icon">▦</span> Dashboard</button>
+    <button type="button" class="nav-item" data-page="settings"><span class="nav-icon">⚙</span> Settings</button>
+  </nav>
+</aside>
+<main class="workspace">
+  <div class="account-toolbar"><form action="/api/logout" method="post"><button class="subtle-button" type="submit">Log out</button></form></div>
+  <section class="page" id="dashboard">
+    <div class="intro">
+      <h1>Dashboard</h1>
+      <p>All your tools in one place. Choose a card to get started.</p>
+    </div>
+    <div class="dashboard-layout" id="dashboard-layout"><section class="gadgets-section" aria-labelledby="gadgets-title">
+      <h2 id="gadgets-title">Your Gadgets</h2>
+      <div class="gadget-grid">
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M10 9v12M4 15h16"/></svg>
+          <span class="gadget-name">Rent Roll Auditor</span><p class="gadget-desc">Upload an Excel rent roll, review charges, and export results.</p><a class="gadget-button" href="/gadgets/rent-roll-auditor.html">Open Rent Roll <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM9 11h6M9 15h6M9 7h3"/></svg>
+          <span class="gadget-name">10-Day Notices</span><p class="gadget-desc">Generate Maryland DC-CV-115 notices, combined PDFs, and tracking reports from a delinquency Excel file.</p><a class="gadget-button" href="/gadgets/ten-day-notices.html">Open 10-Day Notices <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+          <span class="gadget-name">Payment Plan</span><p class="gadget-desc">Create installment schedules and printable agreements.</p><a class="gadget-button" href="/gadgets/payment-plan.html">Open Payment Plan <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="gadget-card"><svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v11H3zM9 21v-8h6v8"/></svg><span class="gadget-name">Move-In &amp; Move-Out Calculator</span><p class="gadget-desc">Prorate rent, calculate deposit interest and prepare resident statements.</p><a class="gadget-button" href="/gadgets/move-calculator.html">Open Move Calculator ↗</a></article>
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM9 11h6M9 15h6"/></svg>
+          <span class="gadget-name">Lease Renewal Notices</span><p class="gadget-desc">Generate Stork Word renewal notices from Excel.</p><a class="gadget-button" href="/gadgets/lease-renewals.html">Open Lease Renewals ↗</a>
+        </article>
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6M9 16h4"/></svg>
+          <span class="gadget-name">Vendor Invoice Generator</span><p class="gadget-desc">Create professional vendor invoices with automatic numbering and printable PDFs.</p><a class="gadget-button" href="/gadgets/vendor-invoice.html">Open Vendor Invoice ↗</a>
+        </article>
+        <article class="gadget-card"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg><span class="gadget-name">QR Code &amp; URL Shortener</span><p class="gadget-desc">Create QR codes and short, shareable links.</p><a class="gadget-button" href="/gadgets/qr-code.html">Open Gadget ↗</a></article>
+        <article class="gadget-card"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg><span class="gadget-name">Welcome Letter Generator</span><p class="gadget-desc">Calculate move-in payments and download a completed Word welcome letter.</p><a class="gadget-button" href="/gadgets/welcome-letter.html">Open Welcome Letter ↗</a></article>
+        <article class="gadget-card"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span class="gadget-name">Resident Ledger Lookup</span><p class="gadget-desc">Search historical Donaldson resident ledgers.</p><a class="gadget-button" href="/gadgets/resident-ledger/index.html">Open Gadget ↗</a></article>
+        <article class="gadget-card"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></svg><span class="gadget-name">SERV Generator</span><p class="gadget-desc">Prepare approval requests, compare estimates, attach photos and track projects.</p><a class="gadget-button" href="/gadgets/serv-generator/index.html">Open SERV Generator ↗</a></article>
+        <article class="gadget-card"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span class="gadget-name">Lease Renewal Reminders</span><p class="gadget-desc">Automatically identify residents with pending lease renewals and generate personalized, print-ready reminder notices.</p><a class="gadget-button" href="/gadgets/lease-renewal-reminders/index.html">Open Lease Renewal Reminders ↗</a></article>
+        <article class="gadget-card final-row-start">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
+          <span class="gadget-name">MP3 / MP4 Converter</span><p class="gadget-desc">Download and convert supported media to MP3 or MP4.</p><a class="gadget-button" href="/converter.html">Open Converter <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="gadget-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-3 3 3 3M16 8l3 3-3 3M14 5l-4 14"/></svg>
+          <span class="gadget-name">Connection Test</span><p class="gadget-desc">Check the connection between the dashboard and Python.</p><button type="button" class="gadget-button" id="run-connection-test">Run Test <span aria-hidden="true">↗</span></button>
+        </article>
+      </div>
+      <p class="test-result" id="gadget-result" role="status" aria-live="polite"></p>
+    </section>
+    <aside class="management-overview" aria-label="Management overview">
+      <div class="overview-heading"><h2>Management Overview</h2><button class="overview-small" id="overview-toggle" type="button" aria-expanded="true">Collapse</button></div>
+      <div id="overview-content">
+      <section class="overview-card"><h3>Community Overview</h3><p>Essex Village Marlyn Gardens</p><div class="overview-metrics"><div><strong>350</strong><small>Total units</small></div><div><strong id="overview-occupancy">—</strong><small>Occupancy</small></div></div><form id="stats-form"><label>Occupied units<input id="occupied" type="number" min="0" max="350" placeholder="Not entered"></label><label>Pending leases<input id="pending" type="number" min="0" max="350" placeholder="Not entered"></label><label>Occupancy target (%)<input id="target" type="number" min="0" max="100" step="0.1" value="92" required></label><p id="stats-summary"></p><button class="overview-small">Save statistics</button></form></section>
+      <section class="overview-card"><h3>Quick Notes &amp; Tasks</h3><form id="note-form"><input id="note-input" maxlength="250" required placeholder="Add a reminder or task" aria-label="New task"><button class="overview-small">Add task</button></form><ul id="notes-list"></ul></section>
+      <section class="overview-card"><h3>Recent Activity</h3><p>Recent gadget visits and dashboard updates.</p><ul id="activity-list"></ul><button class="overview-small" id="clear-activity">Clear activity</button></section>
+      <section class="overview-card"><h3>Quick Links</h3><ul id="links-list"></ul><form id="link-form"><input id="link-name" required maxlength="60" placeholder="Website name" aria-label="Website name"><input id="link-url" type="url" required placeholder="https://..." aria-label="Website URL"><button class="overview-small">Add link</button></form></section>
+      <section class="overview-card"><details open><summary>Community Logos</summary><p>Upload original logos for easy access. Use the same name to replace a logo.</p><div id="logo-list" class="logo-list"></div><form id="logo-form"><label>Logo name<input id="logo-name" list="logo-names" maxlength="80" required placeholder="Essex Village"></label><datalist id="logo-names"><option value="Essex Village"><option value="Marlyn Gardens"><option value="Stork Property Management"></datalist><label>Image file<input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required></label><button class="overview-small">Save logo</button></form><p id="logo-status" role="status">Images are stored in this browser only.</p></details></section>
+      <p class="overview-foot" id="overview-status" role="status">Saved in this browser only. Avoid entering resident information.</p>
+      </div>
+    </aside></div>
+  </section>
+  <section class="page hidden" id="settings">
+    <div class="intro"><h1>Settings</h1><p>Configure UtilityHub without losing your existing preferences.</p></div>
+    <form id="settings-form" class="tool-panel">
+      <label>Application name<input id="display-name" maxlength="100" required></label>
+      <label id="download-folder-label">Default download folder<input id="download-folder" maxlength="500" required></label>
+      <p id="cloud-download-help" hidden>In cloud mode converted media downloads through your browser.</p>
+      <button type="submit" class="primary">Save settings</button>
+      <p id="settings-result" role="status" aria-live="polite"></p>
+    </form>
+    <section id="private-files-panel" class="tool-panel" hidden><h2>Private Files</h2><p>Save documents you choose to retain. Files are private to your Toolkit account. Temporary gadget uploads are not saved automatically.</p><form id="private-file-form"><label>Choose file<input type="file" id="private-file-input" required></label><button class="primary">Save privately</button></form><p id="private-file-status" role="status"></p><ul id="private-file-list"></ul><details><summary>Import old browser preferences</summary><p>Use the encrypted/offline preference export from your previous Toolkit site. Import only your own data.</p><input type="file" id="browser-import-input" accept=".json,application/json"><button type="button" id="browser-import-button" class="subtle-button">Import browser preferences</button></details></section>
+  </section>
+</main>
+<script src="/app.js?v=cards-20261123-2"></script>
+<script src="/cloud-preferences.js?v=017"></script>
+<script src="/overview.js?v=017"></script>
+<script src="/private-files.js?v=017"></script><script src="/logos.js?v=017"></script>
+<script>fetch('/api/me').then(r=>r.json()).then(v=>{if(v.role!=='admin')return;const section=document.createElement('section');section.className='overview-card';section.innerHTML='<h2>User Management</h2><p>Create your assistant account. Only one assistant account is supported in this release.</p><form id="assistant-create"><label>Username<input name="username" required maxlength="80" autocomplete="off"></label><label>Password<input name="password" type="password" required minlength="16" maxlength="256" autocomplete="new-password"></label><button>Create assistant account</button></form><p role="status" id="assistant-status"></p>';const heading=[...document.querySelectorAll('h1')].find(x=>x.textContent==='Settings');if(!heading)return;heading.parentElement.after(section);section.querySelector('form').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/accounts/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});const v=await r.json();section.querySelector('#assistant-status').textContent=r.ok?'Assistant account created.':v.error;if(r.ok)e.target.reset()}catch{section.querySelector('#assistant-status').textContent='Connection failed'}}});</script></body>
+</html>
